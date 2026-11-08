@@ -86,7 +86,7 @@ async function showGrafik(a: Extract<AgentAction, { type: 'grafik' }>) {
     ui.setSiteView(a.tab === 'plan' || a.tab === 'order' || a.tab === '3d' ? a.tab : picks ? 'plan' : 'today');
   } else {
     ui.setTab('factory');
-    ui.setFactoryView(a.tab === 'all' || a.tab === 'project' || a.tab === 'yard' || a.tab === '3d' ? a.tab : picks ? 'project' : 'today');
+    ui.setFactoryView(a.tab === 'all' || a.tab === 'project' || a.tab === 'yard' || a.tab === '3d' || a.tab === 'today' ? a.tab : picks ? 'project' : '3d');
     if (p) ui.setProject(p.id);
   }
   if (a.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date)) ui.setDate(a.date);

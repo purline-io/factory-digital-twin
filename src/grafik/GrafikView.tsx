@@ -285,8 +285,8 @@ function FinishBelow({ s }: { s: GrafikState }) {
 }
 
 const FACTORY_VIEWS: { id: FactoryView; label: string }[] = [
-  { id: 'today', label: 'დღეს' },
   { id: '3d', label: '3D' },
+  { id: 'today', label: 'დღეს' },
   { id: 'all', label: 'კალენდარი' },
   { id: 'yard', label: 'ეზო' },
 ];

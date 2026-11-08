@@ -94,7 +94,7 @@ export function routeOf(name: string | undefined): Route {
 /** What a link shows: ?view=sites, ?view=factory-all, ?site=nikora&view=plan. Older links too. */
 const fromUrl = (): Route & Pick<GrafikUi, 'factoryView' | 'siteView' | 'focus' | 'side'> => {
   const side: Side = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('side') === 'site' ? 'site' : 'factory';
-  const base = { factoryView: 'today' as FactoryView, siteView: 'today' as SiteView, focus: null as string | null, side };
+  const base = { factoryView: '3d' as FactoryView, siteView: 'today' as SiteView, focus: null as string | null, side };
   if (typeof window === 'undefined') return { ...base, ...routeOf('map') };
   const q = new URLSearchParams(window.location.search);
   const v = q.get('view') ?? '';
@@ -117,7 +117,7 @@ function linkOf(u: GrafikUi, slug: (id: string) => string): string {
   if (u.tab === 'plant') return '?view=settings';
   if (u.tab === 'map') return '?view=map';
   if (u.tab === 'people' || u.tab === 'me') return `?view=${u.tab}`;
-  if (u.tab === 'factory') return u.factoryView === 'today' ? '?view=factory' : `?view=factory-${u.factoryView}`;
+  if (u.tab === 'factory') return u.factoryView === '3d' ? '?view=factory' : `?view=factory-${u.factoryView}`;
   if (u.tab === 'site') return u.focus ? `?site=${encodeURIComponent(slug(u.focus))}${u.siteView === 'today' || u.siteView === 'plan' ? '' : `&view=${u.siteView}`}${u.side === 'site' ? '&side=site' : ''}` : '?view=sites';
   return '';
 }
