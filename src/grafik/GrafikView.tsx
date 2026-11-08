@@ -90,6 +90,7 @@ export default function GrafikView() {
   return (
     <div className={clsx('gk-layer gw', chat && 'has-chat')} lang="ka">
       <Top />
+      <Views />
       <Notices />
       <OpenProjectBar />
       <Body />
@@ -149,7 +150,6 @@ function Top() {
           );
         })}
       </nav>
-      <Views />
       <span className="gk-spacer" />
       {s && info && tab !== 'plant' && !isPersonTab(tab) && <DatePicker s={s} info={info} date={date ?? info.today} onChange={ui.setDate} place={side === 'site' ? 'ობიექტი' : 'საწარმო'} />}
       <button type="button" className="ui-btn gk-icon" disabled={!canUndo} onClick={() => void useGrafik.getState().undo()} title="ბოლო ცვლილების გაუქმება" aria-label="ბოლო ცვლილების გაუქმება">
@@ -291,20 +291,20 @@ const FACTORY_VIEWS: { id: FactoryView; label: string }[] = [
   { id: 'yard', label: 'ეზო' },
 ];
 
-/** The factory's pages, beside the tabs. (A project's own views are on the project.) */
+/** The factory's pages: plain tabs in a row under the top bar, so the top bar holds one menu. (A project's own views are on the project.) */
 function Views() {
   const tab = useGrafikUi((u) => u.tab);
   const factory = useGrafikUi((u) => u.factoryView);
   const ui = useGrafikUi.getState();
   if (tab !== 'factory') return null;
   return (
-    <div className="gk-seg gk-views" role="radiogroup" aria-label="ხედები">
+    <nav className="gw-subnav" aria-label="საწარმოს ხედები">
       {FACTORY_VIEWS.map((v) => (
-        <button key={v.id} type="button" role="radio" aria-checked={factory === v.id} className={clsx(factory === v.id && 'is-on')} onClick={() => ui.setFactoryView(v.id)}>
+        <button key={v.id} type="button" aria-current={factory === v.id ? 'page' : undefined} className={clsx(factory === v.id && 'is-on')} onClick={() => ui.setFactoryView(v.id)}>
           {v.label}
         </button>
       ))}
-    </div>
+    </nav>
   );
 }
 

@@ -422,3 +422,10 @@ button.gw-row-name:hover b { color: var(--orange-ink); text-decoration: underlin
 .gw-day .gk-add-cast-row .ui-btn { height: 34px; }
 .gw-find input[type='search'] { appearance: none; -webkit-appearance: none; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
 .gw-top .gw-claude.is-on, .gw-top .gw-claude.is-on:hover { background: var(--ink) !important; border-color: var(--ink) !important; color: #fff !important; opacity: 1; }
+
+/* The factory's pages under the top bar: one quiet row of tabs, the open one underlined. */
+.gw-subnav { flex: none; display: flex; gap: 4px; padding: 0 16px; background: var(--paper); border-bottom: 1px solid var(--rule); overflow-x: auto; }
+.gw-subnav button { flex: none; border: 0; background: none; padding: 10px 12px 9px; font: inherit; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.gw-subnav button:hover { color: var(--ink); }
+.gw-subnav button.is-on { color: var(--ink); font-weight: 600; border-bottom-color: var(--orange); }
+@media (max-width: 760px) { .gw-subnav { padding: 0 8px; } }
