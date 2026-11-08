@@ -68,9 +68,9 @@ export function Ground({ area, apron, gravel = [] }: { area: Area; apron?: Area;
   );
 }
 
-const groundMat = new THREE.MeshLambertMaterial({ color: '#c9bba2' });
-const apronMat = new THREE.MeshLambertMaterial({ color: '#d9d5cc' });
-const gravelMat = new THREE.MeshLambertMaterial({ color: '#bfb8ac' });
+const groundMat = new THREE.MeshLambertMaterial({ color: '#c8cfd4' });
+const apronMat = new THREE.MeshLambertMaterial({ color: '#dde2e6' });
+const gravelMat = new THREE.MeshLambertMaterial({ color: '#b9c0c6' });
 
 /**
  * The plant building, x across (x0 the back wall .. x1 the open front), z along (-l/2 the far end ..
@@ -117,7 +117,7 @@ export function PlantHall({ x0, bays, l }: { x0: number; bays: number[]; l: numb
   );
 }
 
-const floorMat = new THREE.MeshLambertMaterial({ color: '#cfc9be' });
+const floorMat = new THREE.MeshLambertMaterial({ color: '#d3d8dc' });
 
 /** The overhead crane: a yellow bridge across the hall with its trolley; it runs the hall's length once a day. */
 function OverheadCrane({ w, l, y, seed = 0 }: { w: number; l: number; y: number; seed?: number }) {

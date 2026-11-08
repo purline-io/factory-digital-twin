@@ -204,14 +204,14 @@ function Legend({ flow, colors, names, k }: { flow: Flow; colors: Record<string,
 const steel = new THREE.MeshLambertMaterial({ color: '#8f9aa6' });
 const steelDark = new THREE.MeshLambertMaterial({ color: '#5f6a75' });
 const assumedMat = new THREE.MeshLambertMaterial({ color: '#d9b45a' });
-const floorMat = new THREE.MeshLambertMaterial({ color: '#8fb46c' });
-const roadMat = new THREE.MeshLambertMaterial({ color: '#8f8a84' });
+const floorMat = new THREE.MeshLambertMaterial({ color: '#a3c48e' });
+const roadMat = new THREE.MeshLambertMaterial({ color: '#8e959c' });
 const laneMat = new THREE.MeshBasicMaterial({ color: '#f4f1ea' });
-const yardMat = new THREE.MeshLambertMaterial({ color: '#c9c2b5' });
+const yardMat = new THREE.MeshLambertMaterial({ color: '#cdd3d8' });
 const ghostMat = new THREE.MeshLambertMaterial({ color: '#c9cfd6', transparent: true, opacity: 0.2, depthWrite: false });
 const solidMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const concreteMat = new THREE.MeshLambertMaterial({ color: '#bdb7ad' });
+const concreteMat = new THREE.MeshLambertMaterial({ color: '#c2c8ce' });
 
 const tmp = new THREE.Object3D();
 const tmpColor = new THREE.Color();

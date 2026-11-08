@@ -33,7 +33,7 @@ export function SkyDome({ at, r }: { at: THREE.Vector3; r: number }) {
   );
 }
 const grassMat = new THREE.MeshLambertMaterial({ color: '#8fb46c' });
-const padMat = new THREE.MeshLambertMaterial({ color: '#c9bba2' });
+const padMat = new THREE.MeshLambertMaterial({ color: '#c8cfd4' });
 const roadMat = new THREE.MeshLambertMaterial({ color: '#7a7d80' });
 const lineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 const dashGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);

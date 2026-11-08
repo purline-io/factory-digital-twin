@@ -3,7 +3,7 @@
  * its own views and plans; ⚙ holds the projects and the plant's numbers. Claude sits on the right,
  * always open: it plans, and asks before it changes anything.
  */
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, Building2, CalendarDays, Users, ChevronLeft, Factory, History, List, Loader2, Map as MapIcon, RotateCcw, Settings, Sparkles, Undo2, X } from 'lucide-react';
 import { leftOf, totalOf, withDraft, type GrafikProject, type GrafikState } from './model';
@@ -32,6 +32,7 @@ import { EditDialog, ImportDialog, Sheet, StartDialog } from './Dialogs';
 import { useMe } from '@/auth/useMe';
 import { mine } from '@/interview/api';
 import './grafik.css';
+import '@/styles/glass.css';
 
 const World3D = lazy(() => import('./World3D'));
 
@@ -89,15 +90,31 @@ export default function GrafikView() {
   }, []);
   return (
     <div className={clsx('gk-layer gw', chat && 'has-chat')} lang="ka">
-      <Top />
-      <Views />
-      <Notices />
-      <OpenProjectBar />
+      <Chrome>
+        <Top />
+        <Views />
+        <Notices />
+        <OpenProjectBar />
+      </Chrome>
       <Body />
       <Dialog />
       <Toast />
     </div>
   );
+}
+
+/** The menus and bars on top, as one floating group; its height is --chrome-h, so what sits under it on the 3D can clear it. */
+function Chrome({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = el.parentElement!;
+    const ro = new ResizeObserver(() => root.style.setProperty('--chrome-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return <div className="gw-chrome" ref={ref}>{children}</div>;
 }
 
 /** The project the work screens are on: the site opened, or the factory's pick (first with a 3D model). */

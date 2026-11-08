@@ -1,0 +1,175 @@
+/*
+ * Soft glass: the look over the whole app. A cool, light ground; the menus and Claude float on
+ * frosted glass with round corners; black for the main action, blue for what is selected.
+ * Loaded last, so it sets the tokens and the shell; the screens keep their own layout.
+ */
+:root {
+  --bg: #dce7ee;
+  --paper: #ffffff;
+  --paper-2: #f2f5f8;
+  --paper-3: #e7edf2;
+  --ink: #111317;
+  --ink-2: #3c434d;
+  --muted: #6b7480;
+  --rule: #e2e8ee;
+  --rule-strong: #cfd9e1;
+
+  /* "Selected / active" was orange; in glass it is blue. */
+  --orange: #2f6bff;
+  --orange-ink: #1846c4;
+  --orange-soft: #e4ecff;
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(20, 40, 60, 0.05), 0 10px 30px rgba(20, 40, 60, 0.1);
+
+  --glass: rgba(255, 255, 255, 0.68);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-blur: blur(20px) saturate(1.5);
+  --glass-shadow: 0 1px 2px rgba(20, 40, 60, 0.06), 0 10px 30px rgba(20, 40, 60, 0.12);
+  --glass-shadow-lg: 0 2px 6px rgba(20, 40, 60, 0.06), 0 28px 70px rgba(20, 40, 60, 0.22);
+  --ground: linear-gradient(180deg, #d6e4ec 0%, #e8eef1 55%, #eef1f2 100%);
+}
+
+/* The ground everything sits on. */
+.gk-layer { background: var(--ground); }
+
+/* ---------- The menus: one floating glass bar, the factory's tabs a smaller pill under it ---------- */
+.gw-chrome { position: relative; z-index: 20; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 8px; pointer-events: none; }
+.gw-chrome > * { pointer-events: auto; }
+/* On the 3D, the scene runs under the glass. */
+.gw:has(> .gk-body.is-3d) .gw-chrome { position: absolute; inset: 0 0 auto; }
+
+.gw-top {
+  min-height: 54px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.gw-top .gk-brand { border: 0; }
+.ui-mark rect { fill: var(--ink); }
+.ui-mark circle { fill: #7bd3ff; }
+.ui-mark path { fill: #2a2f37; }
+
+.gk-tabs.gk-seg { background: transparent; padding: 0; gap: 2px; height: auto; }
+.gk-tabs.gk-seg button { height: 36px; border-radius: 999px; padding: 0 16px; color: var(--muted); font-weight: 600; transition: background 0.15s, color 0.15s; }
+.gk-tabs.gk-seg button:hover { color: var(--ink); }
+.gk-tabs.gk-seg button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 40, 60, 0.1), 0 4px 12px rgba(20, 40, 60, 0.06); }
+
+.gw-subnav {
+  align-self: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  max-width: 100%;
+}
+.gw-subnav button { padding: 6px 14px; border-radius: 999px; border: 0; margin: 0; transition: background 0.15s, color 0.15s; }
+.gw-subnav button.is-on { background: #fff; border: 0; box-shadow: 0 1px 2px rgba(20, 40, 60, 0.1); }
+
+/* A project's own bar and the notices float too. */
+.gw-pbar {
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.gw-pbar-back { border-radius: 999px; border-color: var(--rule); }
+
+/* ---------- Buttons ---------- */
+.ui-btn {
+  height: 36px;
+  border-radius: 999px;
+  font-weight: 600;
+  border: 1px solid var(--glass-edge) !important;
+  background: rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 1px 2px rgba(20, 40, 60, 0.06);
+}
+.ui-btn:hover:not(:disabled) { background: #fff !important; }
+.gw-top .gk-icon { width: 36px; height: 36px; border-radius: 999px; }
+.gw-claude, .gw-claude.ui-btn { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; padding: 0 14px !important; }
+.gw-claude svg { color: #7bd3ff; }
+.gw-claude.is-on { background: #2a2f37 !important; }
+.gk-me { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; }
+.gk-me.is-on { box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.35); }
+.ui-btn-primary { color: #fff !important; background: var(--ink) !important; border-color: var(--ink) !important; box-shadow: none; }
+.ui-btn-primary:hover:not(:disabled) { background: #2a2f37 !important; }
+.ui-icon-btn { border-radius: 999px; }
+
+.gk-seg { border-radius: 999px; background: rgba(255, 255, 255, 0.55); padding: 3px; }
+.gk-seg button { border-radius: 999px; }
+.gk-seg button.is-on { background: #fff; box-shadow: 0 1px 2px rgba(20, 40, 60, 0.1); }
+
+/* ---------- The 3D: its cards float as glass, below the menus ---------- */
+.gw:has(> .gk-body.is-3d) .gk-world-top { top: calc(var(--chrome-h, 120px) + 4px); }
+@media (min-width: 761px) { .gw:has(> .gk-body.is-3d) .gk-world-side { top: calc(var(--chrome-h, 120px) + 4px); max-height: calc(100% - var(--chrome-h, 120px) - 80px); } }
+.gk-world { position: relative; }
+.gk-world-bar {
+  position: absolute; left: 14px; bottom: 14px; z-index: 5;
+  padding: 6px !important; gap: 6px;
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 999px;
+  background: var(--glass) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+.gk-world-bar .gk-play { width: 36px; padding: 0 !important; }
+.gk-world-date, .gk-world-stats > *, .gk-world-legend, .gk-world-side, .gk-zones {
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 16px !important;
+  background: var(--glass) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow) !important;
+}
+
+/* ---------- Claude ---------- */
+.agent {
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow-lg);
+}
+.agent-head { border-bottom: 0; }
+.agent-modes { border-radius: 999px; background: rgba(17, 19, 23, 0.06); }
+.agent-modes button { border-radius: 999px; }
+.agent .iv { background: transparent; }
+
+/* ---------- Cards on the work screens ---------- */
+.gk-body { scroll-behavior: smooth; }
+.gk-card, .gk-panel, .gk-empty, .gk-project, .gk-today, .gk-site-card {
+  border-color: var(--glass-edge) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--glass-shadow);
+}
+
+/* People and profile pages: glass cards on the same ground. */
+.gk-peoplepage { gap: 12px; padding: 4px 12px 12px; }
+.gk-peoplepage > .fl, .gk-peoplepage > .iv { border: 1px solid var(--glass-edge); border-radius: 22px; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+.gk-peoplepage .fl .pop { background: transparent; }
+.iv .ivphead { padding: 12px 14px; }
+.iv .ivperson { border-radius: 14px; overflow: hidden; }
+.gk-personbody .iv { --tint: transparent; background: transparent; }
+
+@media (max-width: 760px) {
+  .gk-world-bar { left: 8px; right: 8px; bottom: 8px; flex-wrap: wrap; }
+  .gk-peoplepage > .fl { margin-bottom: 12px; }
+  .gw-chrome { padding: 8px 8px 6px; gap: 6px; }
+  .gw-top { border-radius: 22px; padding: 6px 8px; }
+  .agent { border-radius: 22px 22px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-tabs.gk-seg button, .gw-subnav button { transition: none; }
+}
