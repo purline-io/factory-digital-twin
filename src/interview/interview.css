@@ -71,3 +71,9 @@
 .ivphead { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; text-align: left; }
 .ivpbody { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 14px; }
 .ivlink { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: var(--tint); font-size: 13px; }
+
+/* ?me, the profile page */
+.iv .ivplain { background: var(--solid); border-color: var(--line); }
+.iv a.ivghost { color: var(--ink); text-decoration: none; }
+.iv .ivform input { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; background: #fff; color: var(--ink); }
+.iv .ivform { gap: 8px; }

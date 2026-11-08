@@ -2291,3 +2291,6 @@
 .gk-yard-foot {
   margin-top: 14px;
 }
+
+/* Your avatar: opens your profile (?me). */
+.gk-me { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 600; text-decoration: none; color: inherit; }

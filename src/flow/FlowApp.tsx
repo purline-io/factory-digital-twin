@@ -4,7 +4,7 @@
  * then each marks the day's work. Everything is saved as events; nothing lives only in the browser.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as PE } from 'react';
-import { AlertTriangle, ArrowRight, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Loader2, LogOut, Maximize, MessagesSquare, Send, Sparkles, Truck, Undo2, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, Loader2, LogOut, Maximize, MessagesSquare, Send, Sparkles, Truck, Undo2, UserRound, Users, X } from 'lucide-react';
 import type { TypeId } from '@/data/realPlant';
 import { typeName } from '@/data/realPlant';
 import { useAgent } from '@/agent/useAgent';
@@ -108,7 +108,7 @@ function Flow({ s }: { s: GrafikState }) {
   }, [toast?.seq]);
 
   const me = useMe((x) => x.me);
-  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(() => new URLSearchParams(window.location.search).has('people'));
   const allProjects = useMemo(() => (s?.projects ?? []).filter((p) => p.ref), [s]);
   // A site manager sees their own projects; the plant and the owner see all.
   const projects = useMemo(() => (me?.role === 'site' && me.projects.length ? allProjects.filter((p) => me.projects.includes(p.id)) : allProjects), [allProjects, me]);
@@ -415,6 +415,7 @@ function MeMenu({ name, role, canPeople, onPeople }: { name: string; role: strin
       {open && (
         <div className="menu" role="menu">
           <div className="mhead"><b>{name}</b><small>{role}</small></div>
+          <a role="menuitem" href="?me"><UserRound size={15} />პროფილი</a>
           {canPeople && <button type="button" role="menuitem" onClick={() => { setOpen(false); onPeople(); }}><Users size={15} />ხალხი</button>}
           {canPeople && <a role="menuitem" href="?interview&all"><MessagesSquare size={15} />ინტერვიუები</a>}
           <a role="menuitem" href="?interview"><MessagesSquare size={15} />ჩემი ინტერვიუ</a>

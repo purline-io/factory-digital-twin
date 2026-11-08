@@ -29,6 +29,7 @@ import ProjectsScreen from './Projects';
 import PlantScreen from './Plant';
 import AddProject from './AddProject';
 import { EditDialog, ImportDialog, Sheet, StartDialog } from './Dialogs';
+import { useMe } from '@/auth/useMe';
 import './grafik.css';
 
 const World3D = lazy(() => import('./World3D'));
@@ -112,6 +113,7 @@ function dateInfo(s: GrafikState, side: Side, project: string | null): DateInfo 
 }
 
 function Top() {
+  const me = useMe((x) => x.me);
   const tab = useGrafikUi((u) => u.tab);
   const side = useGrafikUi((u) => sideOf(u));
   const date = useGrafikUi((u) => u.date);
@@ -151,6 +153,7 @@ function Top() {
       <button type="button" className={clsx('ui-btn gw-claude', chat && 'is-on')} aria-pressed={chat} onClick={() => useAgent.getState().setOpen(!chat)} title="Claude" aria-label="Claude">
         <Sparkles size={16} /> Claude
       </button>
+      {me && <a className="ui-btn gk-me" href="?me" title={me.name} aria-label="პროფილი">{me.name.slice(0, 1)}</a>}
     </header>
   );
 }

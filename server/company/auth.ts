@@ -8,6 +8,7 @@
  *   POST /auth/signin { login, password }
  *   POST /auth/login  { token }       from a sign-in link
  *   POST /auth/logout
+ *   POST /auth/password { old, password }   anyone: their own password
  *   GET  /auth/users                  the owner: everyone
  *   POST /auth/users  { name, role, title?, projects, login?, password? }
  *   POST /auth/users/:id  { name?, role?, title?, projects?, active?, renew?, login?, password? }
@@ -134,6 +135,15 @@ export async function handleAuth(store: CompanyStore, req: http.IncomingMessage,
       const t = cookieOf(req);
       if (t) store.dropSession(t);
       return send(res, 200, { ok: true }, `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    }
+    if (route === 'POST /auth/password') {
+      if (!user) return send(res, 401, { error: 'შედით სისტემაში' });
+      const b = z.object({ old: z.string().max(200), password }).parse(await body(req));
+      const f = user.login ? store.userByLogin(user.login) : null;
+      // Someone who came by a link and never had a password may set one.
+      if (f?.pass && !passOk(b.old, f.pass)) return send(res, 400, { error: 'ძველი პაროლი არასწორია' });
+      store.setPass(user.id, hashPass(b.password), true);
+      return send(res, 200, { ok: true });
     }
     if (!user || user.role !== 'ceo') return send(res, 403, { error: 'მხოლოდ ხელმძღვანელობისთვის' });
     if (route === 'GET /auth/users') return send(res, 200, { users: store.users() });

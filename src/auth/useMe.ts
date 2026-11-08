@@ -86,9 +86,11 @@ export const useMe = create<State>((set, get) => ({
   },
   logout: async () => {
     await call('/logout', {}).catch(() => undefined);
-    window.location.href = `${window.location.pathname}?flow`;
+    window.location.href = window.location.pathname;
   },
 }));
+
+export const changePassword = (old: string, password: string) => call<{ ok: true }>('/password', { old, password });
 
 export const people = {
   list: () => call<{ users: Person[] }>('/users').then((r) => r.users),
