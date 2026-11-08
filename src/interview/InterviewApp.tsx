@@ -5,7 +5,7 @@
  * the people the interviews named, to add (then given a username and password) or skip.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Loader2 } from 'lucide-react';
+import { ArrowUp, Check, Link2, Loader2 } from 'lucide-react';
 import { ROLE_NAME, type Person } from '@/auth/useMe';
 import { all, answerSuggestion, mine, turn, type ChatLine, type Interview, type InterviewResult, type Suggestion } from './api';
 import './interview.css';
@@ -149,6 +149,17 @@ export function Overview() {
   const [data, setData] = useState<{ people: Person[]; interviews: Interview[]; suggestions: Suggestion[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  /** The link to send: it opens only the interview, after they sign in. */
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?interview`);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError(`${window.location.origin}${window.location.pathname}?interview`);
+    }
+  };
   const load = () => all().then(setData, (e: Error) => setError(e.message));
   useEffect(() => {
     void load();
@@ -171,7 +182,10 @@ export function Overview() {
   const doneN = people.filter((p) => iv.get(p.id)?.status === 'done').length;
   return (
       <div className="ivlist">
-        <section><h2>ინტერვიუები · {doneN} / {people.length} დასრულდა</h2></section>
+        <section className="ivlinkrow">
+          <h2>ინტერვიუები · {doneN} / {people.length} დასრულდა</h2>
+          <button type="button" className="ivghost" onClick={() => void copyLink()}>{copied ? <><Check size={14} />დაკოპირდა</> : <><Link2 size={14} />ბმული</>}</button>
+        </section>
         {ask.length > 0 && (
           <section>
             <h2>ინტერვიუებში დასახელდნენ</h2>
@@ -200,7 +214,7 @@ export function Overview() {
                 </button>
                 {open === p.id && (
                   <div className="ivpbody">
-                    <p className="ivfine">{p.login ? `მომხმარებელი: ${p.login}. შესვლის შემდეგ მენიუში: ჩემი ინტერვიუ.` : 'ჯერ მიეცით მომხმარებელი და პაროლი (აპი → ხალხი).'}</p>
+                    <p className="ivfine">{p.login ? `მომხმარებელი: ${p.login}. გაუგზავნეთ ინტერვიუს ბმული.` : 'ჯერ მიეცით მომხმარებელი და პაროლი (აპი → ხალხი).'}</p>
                     {i && <Picture r={i.result} />}
                   </div>
                 )}

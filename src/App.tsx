@@ -5,11 +5,14 @@ import Gate from '@/auth/Gate';
 
 const FactoryApp = lazy(() => import('@/factory/FactoryApp'));
 const FlowApp = lazy(() => import('@/flow/FlowApp'));
+const InterviewPage = lazy(() => import('@/interview/InterviewPage'));
 
-/** ?factory: the plant head's own screen. Otherwise the whole sketch, with Claude. */
+/** ?factory: the plant head's own screen. ?interview: only your interview. Otherwise the whole sketch, with Claude. */
 const search = new URLSearchParams(window.location.search);
 const factory = search.has('factory');
 const flowScreen = search.has('flow');
+/** ?interview: the link the owner sends; only the interview, full screen. */
+const interviewOnly = search.has('interview') && !search.has('all');
 
 export default function App() {
   return (
@@ -20,6 +23,12 @@ export default function App() {
 }
 
 function Screens() {
+  if (interviewOnly)
+    return (
+      <Suspense fallback={null}>
+        <InterviewPage />
+      </Suspense>
+    );
   if (factory)
     return (
       <div className="app">

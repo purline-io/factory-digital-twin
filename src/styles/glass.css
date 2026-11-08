@@ -146,6 +146,16 @@
   animation: none;
 }
 .ui-hud.has-panel:not(.is-mobile) .agent { right: 0; }
+/* Full screen: Claude over the whole app, its column centred. */
+.agent.is-full { left: 0; width: auto; max-width: none; border-left: 0; background: var(--ground); }
+.agent.is-full > .agent-head { padding: 14px 20px 8px; }
+.agent.is-full .agent-list, .agent.is-full .agent-input, .agent.is-full .iv .ivhead, .agent.is-full .iv .ivchat, .agent.is-full .iv .ivsend, .agent.is-full .iv .ivbody.pic .ivside { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+.agent.is-full .agent-list { max-width: none; padding-left: max(18px, calc(50% - 380px)); padding-right: max(18px, calc(50% - 380px)); }
+.agent.is-full .agent-input { width: calc(100% - 24px); }
+.agent.is-full .iv .ivsend { width: calc(100% - 24px); }
+.agent.is-solo { inset: 0; }
+@media (max-width: 760px) { .agent-full-btn { display: none !important; } }
+
 /* Folded: a slim rail that stays; tap it to unfold. */
 .agent-rail { display: none; }
 @media (min-width: 761px) {

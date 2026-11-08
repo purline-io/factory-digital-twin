@@ -7,7 +7,7 @@
  */
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { ArrowUp, BookOpen, Check, ChevronDown, Clock, Eye, ListChecks, Loader2, Paperclip, RotateCcw, ShieldQuestion, Sparkles, Sun, MessageSquare, ClipboardList, PanelRightOpen, PanelRightClose } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, ChevronDown, Clock, Eye, ListChecks, Loader2, Paperclip, RotateCcw, ShieldQuestion, Sparkles, Sun, MessageSquare, ClipboardList, PanelRightOpen, PanelRightClose, Maximize2, Minimize2 } from 'lucide-react';
 import { useMe } from '@/auth/useMe';
 import { useGrafikUi } from '@/grafik/useGrafikUi';
 import { uploadFile, useGrafik } from '@/grafik/useGrafik';
@@ -34,18 +34,21 @@ export function ClaudeMark({ busy = false, big = false }: { busy?: boolean; big?
   );
 }
 
-export default function AgentPanel() {
-  const open = useAgent((s) => s.open);
+/** solo: the interview link; only the interview, over the whole screen. */
+export default function AgentPanel({ solo = false }: { solo?: boolean }) {
+  const open = useAgent((s) => s.open) || solo;
+  const full = useAgent((s) => s.full) || solo;
   const messages = useAgent((s) => s.messages);
   const busy = useAgent((s) => s.busy);
-  const mode = useAgent((s) => s.mode);
+  const storedMode = useAgent((s) => s.mode);
+  const mode = solo ? 'interview' : storedMode;
   const doing = useAgent((s) => s.doing);
   const me = useMe((s) => s.me);
   const tab = useGrafikUi((s) => s.tab);
   const focus = useGrafikUi((s) => s.focus);
   const focusName = useGrafik((s) => s.state?.projects.find((p) => p.id === focus)?.name);
   const place = tab === 'site' && focusName ? focusName : PLACE[tab];
-  const { send, setOpen, setMode, reset } = useAgent.getState();
+  const { send, setOpen, setMode, setFull, reset } = useAgent.getState();
   const [draft, setDraft] = useState('');
   const [attaching, setAttaching] = useState(false);
   const [files, setFiles] = useState<{ name: string; id: string }[]>([]);
@@ -72,10 +75,10 @@ export default function AgentPanel() {
   }, [open, mode]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !solo && (useAgent.getState().full ? setFull(false) : setOpen(false));
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, setOpen]);
+  }, [open, setOpen, setFull, solo]);
 
   if (!open)
     return (
@@ -104,7 +107,7 @@ export default function AgentPanel() {
   const first = me?.name.split(/\s+/)[0];
   const lastId = messages[messages.length - 1]?.id;
   return (
-    <aside className="agent" aria-label="Claude">
+    <aside className={clsx('agent', full && 'is-full', solo && 'is-solo')} aria-label="Claude">
       <header className="agent-head">
         <ClaudeMark busy={busy} />
         <div className="agent-who">
@@ -114,18 +117,25 @@ export default function AgentPanel() {
             {busy ? (doing ?? 'მუშაობს') : 'მზადაა'}
           </span>
         </div>
+        {!solo && (
+          <>
         <div className="agent-modes" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'chat'} className={clsx(mode === 'chat' && 'is-on')} onClick={() => setMode('chat')}>საუბარი</button>
           <button type="button" role="tab" aria-selected={mode === 'interview'} className={clsx(mode === 'interview' && 'is-on')} onClick={() => setMode('interview')}>ინტერვიუ</button>
         </div>
+        <button type="button" className="ui-icon-btn agent-full-btn" onClick={() => setFull(!full)} aria-label={full ? 'პატარა' : 'მთელ ეკრანზე'} title={full ? 'პატარა' : 'მთელ ეკრანზე'}>
+          {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+        </button>
         {mode === 'chat' && messages.length > 0 && (
           <button type="button" className="ui-icon-btn" onClick={reset} aria-label="ახალი საუბარი" title="ახალი საუბარი">
             <RotateCcw size={15} />
           </button>
         )}
-        <button type="button" className="ui-icon-btn" onClick={() => setOpen(false)} aria-label="ჩაკეცვა" title="ჩაკეცვა (Esc)">
+        <button type="button" className="ui-icon-btn" onClick={() => (setFull(false), setOpen(false))} aria-label="ჩაკეცვა" title="ჩაკეცვა (Esc)">
           <PanelRightClose size={16} />
         </button>
+          </>
+        )}
       </header>
       {mode === 'interview' ? (
         <Suspense fallback={<div className="agent-step is-on"><Loader2 size={14} className="agent-spin" />იტვირთება</div>}>

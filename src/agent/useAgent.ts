@@ -29,6 +29,9 @@ interface AgentState {
   /** chat: ask Claude anything; interview: Claude interviews you about your work. */
   mode: 'chat' | 'interview';
   setMode(mode: 'chat' | 'interview'): void;
+  /** Claude over the whole screen. */
+  full: boolean;
+  setFull(full: boolean): void;
   messages: ChatMessage[];
   sessionId: string | null;
   busy: boolean;
@@ -112,6 +115,8 @@ export const useAgent = create<AgentState>()((set, get) => ({
   open: false,
   mode: 'chat',
   setMode: (mode) => set({ mode }),
+  full: false,
+  setFull: (full) => set({ full }),
   messages: [],
   sessionId: null,
   busy: false,
