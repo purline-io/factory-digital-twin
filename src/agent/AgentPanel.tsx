@@ -1,14 +1,18 @@
 /**
- * The chat with Claude: a panel on the right, over everything, opened from the top bar.
+ * The chat with Claude: a panel on the right, over everything, opened from the top bar. Two modes:
+ * საუბარი (ask anything) and ინტერვიუ (Claude interviews you about your work; it opens there on
+ * its own until your interview is done).
  * Claude works through Pourline's doors on the server; when it wants to change the company it
  * asks here first (an approval card: Yes / No). When it opens a screen or a draft, the app follows.
  */
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { ArrowUp, Check, Loader2, RotateCcw, ShieldQuestion, Sparkles, X, Paperclip } from 'lucide-react';
 import { uploadFile, useGrafik } from '@/grafik/useGrafik';
 import { useAgent, type ChatMessage } from './useAgent';
 import './agent.css';
+
+const Interview = lazy(() => import('@/interview/InterviewApp'));
 
 const STARTERS = [
   'დილის მიმოხილვა',
@@ -21,8 +25,9 @@ export default function AgentPanel() {
   const open = useAgent((s) => s.open);
   const messages = useAgent((s) => s.messages);
   const busy = useAgent((s) => s.busy);
+  const mode = useAgent((s) => s.mode);
   const doing = useAgent((s) => s.doing);
-  const { send, setOpen, reset } = useAgent.getState();
+  const { send, setOpen, setMode, reset } = useAgent.getState();
   const [draft, setDraft] = useState('');
   const [attaching, setAttaching] = useState(false);
   const [files, setFiles] = useState<{ name: string; id: string }[]>([]);
@@ -69,7 +74,11 @@ export default function AgentPanel() {
         <div>
           <b>Claude</b>
         </div>
-        {messages.length > 0 && (
+        <div className="agent-modes" role="tablist">
+          <button type="button" role="tab" aria-selected={mode === 'chat'} className={clsx(mode === 'chat' && 'is-on')} onClick={() => setMode('chat')}>საუბარი</button>
+          <button type="button" role="tab" aria-selected={mode === 'interview'} className={clsx(mode === 'interview' && 'is-on')} onClick={() => setMode('interview')}>ინტერვიუ</button>
+        </div>
+        {mode === 'chat' && messages.length > 0 && (
           <button type="button" className="ui-icon-btn" onClick={reset} aria-label="ახალი საუბარი" title="ახალი საუბარი">
             <RotateCcw size={15} />
           </button>
@@ -78,6 +87,12 @@ export default function AgentPanel() {
           <X size={16} />
         </button>
       </header>
+      {mode === 'interview' ? (
+        <Suspense fallback={<div className="agent-doing"><Loader2 size={14} className="agent-spin" /></div>}>
+          <Interview compact />
+        </Suspense>
+      ) : (
+        <>
       <div className="agent-list" ref={list} aria-live="polite">
         {messages.length === 0 && (
           <div className="agent-empty">
@@ -161,6 +176,8 @@ export default function AgentPanel() {
           <ArrowUp size={17} />
         </button>
       </form>
+        </>
+      )}
     </aside>
   );
 }

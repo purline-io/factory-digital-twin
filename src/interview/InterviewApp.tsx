@@ -1,7 +1,7 @@
 /**
- * Inside the main app. The interview tab (Chat): Claude interviews the signed-in person, one
- * question at a time, with answers to tap; their picture (job, team, daily report…) fills in beside
- * the chat. On the people tab (Overview): the owner sees everyone's interview, what each said, and
+ * Inside the main app. In Claude's panel, the interview mode (Chat): Claude interviews the
+ * signed-in person, one question at a time, with answers to tap; their picture (job, team, daily
+ * report…) is a tap away. On the people tab (Overview): the owner sees everyone's interview, what each said, and
  * the people the interviews named, to add (then given a username and password) or skip.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -10,7 +10,7 @@ import { ROLE_NAME, type Person } from '@/auth/useMe';
 import { all, answerSuggestion, mine, turn, type ChatLine, type Interview, type InterviewResult, type Suggestion } from './api';
 import './interview.css';
 
-export default function Chat() {
+export default function Chat({ compact = false }: { compact?: boolean }) {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [result, setResult] = useState<InterviewResult>({});
   const [done, setDone] = useState(false);
@@ -78,7 +78,7 @@ export default function Chat() {
     void go(m);
   };
   return (
-    <div className="iv ivin">
+    <div className={`iv ivin${compact ? ' ivcompact' : ''}`}>
       <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
       <div className={`ivbody${pic ? ' pic' : ''}`}>
         <main className="ivchat">

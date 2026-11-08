@@ -24,6 +24,9 @@ export interface ChatMessage {
 
 interface AgentState {
   open: boolean;
+  /** chat: ask Claude anything; interview: Claude interviews you about your work. */
+  mode: 'chat' | 'interview';
+  setMode(mode: 'chat' | 'interview'): void;
   messages: ChatMessage[];
   sessionId: string | null;
   busy: boolean;
@@ -103,6 +106,8 @@ export function runAction(a: AgentAction) {
 
 export const useAgent = create<AgentState>()((set, get) => ({
   open: false,
+  mode: 'chat',
+  setMode: (mode) => set({ mode }),
   messages: [],
   sessionId: null,
   busy: false,

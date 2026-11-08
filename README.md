@@ -30,11 +30,11 @@ Each side has its own link with only its own work, and its own 3D colors on a pr
 
 People sign in with the username and password the owner gives them (a personal link `?flow&login=…` still works) and stay signed in. Their avatar (top right) opens their profile: details, a new password, sign out. Their role (plant, site, owner) picks the screens above, and the server lets each change only their own side's work; a site manager can be given their projects. Every change keeps the person's name. The first person to open the app gives their name and becomes the owner; the owner adds the others on the ხალხი tab (`?view=people`), gives each a username and password, or turns people off. Claude works with the permissions of the person talking to it. Before anyone is made, `?as=` and plain `?flow` (every step) still work. Test: `scripts/e2e-flow.mjs`, against a dev server with its own `HOME`, never the live one.
 
-## The interviews (`?view=interview`)
+## The interviews (in Claude's panel)
 
 Claude interviews each person about their work, in Georgian, one question at a time with answers to tap: their job, team, daily report, the sheets they keep, handoffs, documents, where time is lost. It starts from what we already know (docs, `files/`, earlier interviews) and asks them to confirm it. Their picture fills in beside the chat. People they name wait for the owner's yes.
 
-- The owner adds a person (ხალხი tab: name, job title, username, password, access) and gives them the username and password; they open the ინტერვიუ tab and it starts on its own.
+- The owner adds a person (ხალხი tab: name, job title, username, password, access) and gives them the username and password. When they sign in, Claude's panel opens on its ინტერვიუ mode and starts on its own, until their interview is done (`?interview` opens it too).
 - The ხალხი tab also shows who is done, what each said, and the people named, to add or skip.
 - Files are read with names, personal numbers, pay and bank details hidden (`server/interview/files.ts`). The plan: [docs/product.md](docs/product.md) section 16.
 

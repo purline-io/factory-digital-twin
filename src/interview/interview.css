@@ -91,3 +91,11 @@
   .gk-peoplepage > .fl { overflow: visible; border-right: 0; }
   .gk-peoplepage .iv.ivpage { overflow: visible; }
 }
+
+/* In Claude's panel: one column; the picture is a tap away. */
+.iv.ivcompact { font-size: 14px; }
+.iv.ivcompact .ivside { display: none; }
+.iv.ivcompact .ivpicbtn { display: inline-block; margin: 8px 12px 0; }
+.iv.ivcompact .ivbody.pic .ivchat { display: none; }
+.iv.ivcompact .ivbody.pic .ivside { display: block; width: 100%; border-left: 0; }
+.iv.ivcompact .ivchat { padding: 12px; }

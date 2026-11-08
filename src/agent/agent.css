@@ -372,3 +372,10 @@ html.is-mobile .agent .ui-icon-btn {
 .cbox-chips .cbox-open {
   color: var(--orange-ink);
 }
+
+/* საუბარი / ინტერვიუ */
+.agent-modes { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--paper-2); align-self: center; }
+.agent-modes button { border: 0; background: none; padding: 4px 10px; border-radius: 6px; font: inherit; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.agent-modes button.is-on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.agent > .iv.ivin { position: relative; flex: 1; min-height: 0; height: auto; }
+.agent-head > .agent-modes { flex-direction: row; flex: none; gap: 2px; }

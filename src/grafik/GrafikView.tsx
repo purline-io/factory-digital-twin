@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Building2, CalendarDays, MessagesSquare, Users, ChevronLeft, Factory, History, List, Loader2, Map as MapIcon, RotateCcw, Settings, Sparkles, Undo2, X } from 'lucide-react';
+import { AlertTriangle, Building2, CalendarDays, Users, ChevronLeft, Factory, History, List, Loader2, Map as MapIcon, RotateCcw, Settings, Sparkles, Undo2, X } from 'lucide-react';
 import { leftOf, totalOf, withDraft, type GrafikProject, type GrafikState } from './model';
 import { draftWords } from './draftWords';
 import { siteToday, type Side } from './elements';
@@ -30,15 +30,15 @@ import PlantScreen from './Plant';
 import AddProject from './AddProject';
 import { EditDialog, ImportDialog, Sheet, StartDialog } from './Dialogs';
 import { useMe } from '@/auth/useMe';
+import { mine } from '@/interview/api';
 import './grafik.css';
 
 const World3D = lazy(() => import('./World3D'));
 
-/** The places: the projects (a list or the map; one opened is its 3D and its elements), the factory, your interview, and for the owner, the people. */
+/** The places: the projects (a list or the map; one opened is its 3D and its elements), the factory, and for the owner, the people. */
 const TABS: { id: GrafikTab; label: string; icon: typeof CalendarDays; owner?: boolean }[] = [
   { id: 'site', label: 'პროექტები', icon: Building2 },
   { id: 'factory', label: 'საწარმო', icon: Factory },
-  { id: 'interview', label: 'ინტერვიუ', icon: MessagesSquare },
   { id: 'people', label: 'ხალხი', icon: Users, owner: true },
 ];
 const PersonPages = lazy(() => import('@/auth/PersonPages'));
@@ -65,8 +65,13 @@ export default function GrafikView() {
     if (p) useGrafikUi.getState().setFocus(p.id);
   }, [focus, projects]);
   useEffect(() => {
-    // Claude is a button away: its window opens over the work when asked for.
+    // Claude is a button away: its window opens over the work when asked for, and on its own,
+    // on the interview, until yours is done.
     useAgent.getState().setOpen(false);
+    const askedFor = /[?&](interview|view=interview)\b/.test(window.location.search);
+    void mine().then((iv) => {
+      if (askedFor || iv?.status !== 'done') useAgent.setState({ open: true, mode: 'interview' });
+    }, () => undefined);
     const stop = pollGrafik();
     const unfollow = followUrl((id) => useGrafik.getState().state?.projects.find((p) => p.id === id)?.ref ?? id);
     const onKey = (e: KeyboardEvent) => {
@@ -406,7 +411,7 @@ function Body() {
     return (
       <main className="gk-body gk-personbody">
         <Suspense fallback={null}>
-          <PersonPages tab={tab as 'people' | 'interview' | 'me'} projects={(s?.projects ?? []).map((x) => ({ id: x.id, name: x.name }))} />
+          <PersonPages tab={tab as 'people' | 'me'} projects={(s?.projects ?? []).map((x) => ({ id: x.id, name: x.name }))} />
         </Suspense>
       </main>
     );
