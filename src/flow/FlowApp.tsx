@@ -417,6 +417,7 @@ function MeMenu({ name, role, canPeople, onPeople }: { name: string; role: strin
           <div className="mhead"><b>{name}</b><small>{role}</small></div>
           {canPeople && <button type="button" role="menuitem" onClick={() => { setOpen(false); onPeople(); }}><Users size={15} />ხალხი</button>}
           {canPeople && <a role="menuitem" href="?interview&all"><MessagesSquare size={15} />ინტერვიუები</a>}
+          <a role="menuitem" href="?interview"><MessagesSquare size={15} />ჩემი ინტერვიუ</a>
           <button type="button" role="menuitem" onClick={() => void useMe.getState().logout()}><LogOut size={15} />გასვლა</button>
         </div>
       )}

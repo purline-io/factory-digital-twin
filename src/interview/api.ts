@@ -57,7 +57,6 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const mine = () => call<{ interview: Interview | null }>('').then((r) => r.interview);
 export const all = () => call<{ people: Person[]; interviews: Interview[]; suggestions: Suggestion[] }>('/all');
 export const answerSuggestion = (id: string, add: boolean) => call<{ user?: Person }>(`/suggestions/${id}`, { add });
-export const interviewLink = (p: Pick<Person, 'token'>) => `${window.location.origin}${window.location.pathname}?interview&login=${p.token}`;
 
 /** One turn: `message` null starts (or resumes) the interview. */
 export async function turn(message: string | null, on: (e: TurnEvent) => void, signal?: AbortSignal) {

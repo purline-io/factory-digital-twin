@@ -72,7 +72,7 @@ export async function handleInterview(store: CompanyStore, req: http.IncomingMes
         store.saveSuggestion({ ...s, status: 'skipped' });
         return json(res, 200, { ok: true }), true;
       }
-      const u: User = { id: secret().slice(0, 10), name: s.name, role: s.role, title: s.title, projects: [], token: secret(), active: true, at: new Date().toISOString() };
+      const u: User = { id: secret().slice(0, 10), name: s.name, role: s.role, title: s.title, projects: [], token: secret(), login: '', active: true, at: new Date().toISOString() };
       store.saveUser(u);
       store.saveSuggestion({ ...s, status: 'added' });
       return json(res, 200, { user: u }), true;

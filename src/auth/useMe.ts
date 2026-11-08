@@ -1,6 +1,7 @@
 /**
- * Who is signed in (server/company/auth.ts). Each person has a personal link; their role decides
- * what they see. Before the first person is made, the app asks for the owner.
+ * Who is signed in (server/company/auth.ts). Each person signs in with the username and password the
+ * owner gave them (or a personal link); their role decides what they see. Before the first person is
+ * made, the app asks for the owner.
  */
 import { create } from 'zustand';
 
@@ -11,6 +12,8 @@ export interface Me {
   role: Role;
   /** Their job, free text (Founder, Project Manager). */
   title: string;
+  /** Their username ('' until the owner gives one). */
+  login: string;
   /** A site manager's projects; empty means all. */
   projects: string[];
 }
@@ -37,7 +40,8 @@ interface State {
   error: string | null;
   load: () => Promise<void>;
   login: (token: string) => Promise<void>;
-  start: (name: string) => Promise<void>;
+  signin: (login: string, password: string) => Promise<void>;
+  start: (name: string, login: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -63,9 +67,18 @@ export const useMe = create<State>((set, get) => ({
     }
     await get().load();
   },
-  start: async (name) => {
+  signin: async (login, password) => {
     try {
-      await call('/setup', { name });
+      await call('/signin', { login, password });
+      set({ error: null });
+    } catch (e) {
+      set({ error: (e as Error).message });
+    }
+    await get().load();
+  },
+  start: async (name, login, password) => {
+    try {
+      await call('/setup', { name, login, password });
     } catch (e) {
       set({ error: (e as Error).message });
     }
@@ -79,6 +92,6 @@ export const useMe = create<State>((set, get) => ({
 
 export const people = {
   list: () => call<{ users: Person[] }>('/users').then((r) => r.users),
-  add: (p: { name: string; role: Role; title: string; projects: string[] }) => call<{ user: Person }>('/users', p).then((r) => r.user),
-  change: (id: string, p: Partial<Pick<Person, 'name' | 'role' | 'title' | 'projects' | 'active'>> & { renew?: boolean }) => call<{ user: Person }>(`/users/${id}`, p).then((r) => r.user),
+  add: (p: { name: string; role: Role; title: string; projects: string[]; login: string; password: string }) => call<{ user: Person }>('/users', p).then((r) => r.user),
+  change: (id: string, p: Partial<Pick<Person, 'name' | 'role' | 'title' | 'projects' | 'active' | 'login'>> & { renew?: boolean; password?: string }) => call<{ user: Person }>(`/users/${id}`, p).then((r) => r.user),
 };

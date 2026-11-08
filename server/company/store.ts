@@ -35,12 +35,14 @@ export interface User {
   projects: string[];
   /** The secret in their sign-in link. */
   token: string;
+  /** Their username, set by the owner ('' until one is given). */
+  login: string;
   active: boolean;
   at: string;
 }
 
-interface UserRow { id: string; name: string; role: Role; title: string | null; projects: string; token: string; active: number; at: string }
-const userRow = (r: UserRow): User => ({ ...r, title: r.title ?? '', projects: JSON.parse(r.projects), active: !!r.active });
+interface UserRow { id: string; name: string; role: Role; title: string | null; projects: string; token: string; login: string | null; pass?: string | null; active: number; at: string }
+const userRow = ({ pass: _pass, ...r }: UserRow): User => ({ ...r, title: r.title ?? '', login: r.login ?? '', projects: JSON.parse(r.projects), active: !!r.active });
 
 export type InterviewStatus = 'going' | 'done';
 
@@ -183,6 +185,8 @@ export class CompanyStore {
     if (!(this.db.prepare(`PRAGMA table_info(events)`).all() as { name: string }[]).some((c) => c.name === 'by')) this.db.exec(`ALTER TABLE events ADD COLUMN by TEXT`);
     // Job titles, added after the first people were made.
     if (!(this.db.prepare(`PRAGMA table_info(users)`).all() as { name: string }[]).some((c) => c.name === 'title')) this.db.exec(`ALTER TABLE users ADD COLUMN title TEXT`);
+    // Usernames and passwords, added after sign-in links.
+    if (!(this.db.prepare(`PRAGMA table_info(users)`).all() as { name: string }[]).some((c) => c.name === 'login')) this.db.exec(`ALTER TABLE users ADD COLUMN login TEXT; ALTER TABLE users ADD COLUMN pass TEXT`);
     this.grafikCurrent = buildGrafik(this.grafikEvents());
   }
 
@@ -204,8 +208,28 @@ export class CompanyStore {
     return r ? userRow(r) : null;
   }
 
+  /** An active person by username (any case), with their password hash. */
+  userByLogin(login: string): { user: User; pass: string | null } | null {
+    const r = this.db.prepare(`SELECT * FROM users WHERE lower(login) = lower(?) AND active = 1`).get(login) as UserRow | undefined;
+    return r ? { user: userRow(r), pass: r.pass ?? null } : null;
+  }
+
+  /** The username is someone else's. */
+  loginTaken(login: string, id: string): boolean {
+    return !!this.db.prepare(`SELECT 1 FROM users WHERE lower(login) = lower(?) AND id != ?`).get(login, id);
+  }
+
+  /** A new password hash; it signs them out everywhere (unless they changed their own). */
+  setPass(id: string, hash: string, keepSessions = false) {
+    this.db.prepare(`UPDATE users SET pass = ? WHERE id = ?`).run(hash, id);
+    if (!keepSessions) this.dropSessions(id);
+  }
+
   saveUser(u: User) {
-    this.db.prepare(`INSERT OR REPLACE INTO users (id, name, role, title, projects, token, active, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(u.id, u.name, u.role, u.title, JSON.stringify(u.projects), u.token, u.active ? 1 : 0, u.at);
+    this.db
+      .prepare(`INSERT INTO users (id, name, role, title, projects, token, login, active, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET name = excluded.name, role = excluded.role, title = excluded.title, projects = excluded.projects, token = excluded.token, login = excluded.login, active = excluded.active`)
+      .run(u.id, u.name, u.role, u.title, JSON.stringify(u.projects), u.token, u.login || null, u.active ? 1 : 0, u.at);
     // A new link, or a person turned off, signs them out everywhere.
     this.db.prepare(`DELETE FROM sessions WHERE user = ? AND ? = 0`).run(u.id, u.active ? 1 : 0);
   }

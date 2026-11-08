@@ -1,24 +1,49 @@
 /**
- * People and signing in. Each person has a personal link; opening it signs them in on that device
- * and they stay signed in. The owner adds people, gives each a role, and can send a new link
- * (the old one stops working and signs them out). Until the first person is made, nothing is asked.
+ * People and signing in. The owner adds people and gives each a username and password; they sign in
+ * once on a device and stay signed in. A personal link still signs someone in too. A new password
+ * (or link) signs them out everywhere. Until the first person is made, nothing is asked.
  *
  *   GET  /auth/me                     { setup, user }   setup: no one is made yet
- *   POST /auth/setup  { name }        the first person, the owner
+ *   POST /auth/setup  { name, login, password }   the first person, the owner
+ *   POST /auth/signin { login, password }
  *   POST /auth/login  { token }       from a sign-in link
  *   POST /auth/logout
- *   GET  /auth/users                  the owner: everyone, with their links
- *   POST /auth/users  { name, role, title?, projects }
- *   POST /auth/users/:id  { name?, role?, title?, projects?, active?, renew? }
+ *   GET  /auth/users                  the owner: everyone
+ *   POST /auth/users  { name, role, title?, projects, login?, password? }
+ *   POST /auth/users/:id  { name?, role?, title?, projects?, active?, renew?, login?, password? }
  */
 import type http from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { CompanyStore, Role, User } from './store';
 
 const COOKIE = 'pl_s';
 const secret = () => randomBytes(24).toString('base64url');
-const pub = (u: User) => ({ id: u.id, name: u.name, role: u.role, title: u.title, projects: u.projects });
+const pub = (u: User) => ({ id: u.id, name: u.name, role: u.role, title: u.title, login: u.login, projects: u.projects });
+
+export const hashPass = (p: string) => {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scryptSync(p, salt, 32).toString('hex')}`;
+};
+export const passOk = (p: string, hash: string | null) => {
+  if (!hash) return false;
+  const [salt, h] = hash.split(':');
+  const want = Buffer.from(h ?? '', 'hex');
+  const got = scryptSync(p, salt ?? '', 32);
+  return want.length === got.length && timingSafeEqual(want, got);
+};
+
+/** Wrong passwords per username: after 10 in 15 minutes, wait. */
+const misses = new Map<string, { n: number; at: number }>();
+const blocked = (login: string) => {
+  const m = misses.get(login.toLowerCase());
+  return !!m && m.n >= 10 && Date.now() - m.at < 15 * 60_000;
+};
+const miss = (login: string) => {
+  const k = login.toLowerCase();
+  const m = misses.get(k);
+  misses.set(k, m && Date.now() - m.at < 15 * 60_000 ? { n: m.n + 1, at: m.at } : { n: 1, at: Date.now() });
+};
 
 /** Claude works with the permissions of the person talking to it: its doors carry a key for them. */
 const doorKeys = new Map<string, User>();
@@ -72,6 +97,8 @@ const role = z.enum(['factory', 'site', 'ceo']);
 const name = z.string().trim().min(1).max(80);
 const title = z.string().trim().max(80);
 const projects = z.array(z.string().max(60)).max(200);
+const login = z.string().trim().min(2).max(40).regex(/^[\p{L}\p{N}._-]+$/u);
+const password = z.string().min(6).max(200);
 
 /** Handles /auth/*. */
 export async function handleAuth(store: CompanyStore, req: http.IncomingMessage, res: http.ServerResponse, path: string, user: User | null): Promise<void> {
@@ -80,10 +107,22 @@ export async function handleAuth(store: CompanyStore, req: http.IncomingMessage,
     if (route === 'GET /auth/me') return send(res, 200, { setup: !store.hasUsers(), user: user ? pub(user) : null });
     if (route === 'POST /auth/setup') {
       if (store.hasUsers()) return send(res, 403, { error: 'უკვე შექმნილია' });
-      const b = z.object({ name }).parse(await body(req));
-      const u: User = { id: secret().slice(0, 10), name: b.name, role: 'ceo', title: '', projects: [], token: secret(), active: true, at: new Date().toISOString() };
+      const b = z.object({ name, login, password }).parse(await body(req));
+      const u: User = { id: secret().slice(0, 10), name: b.name, role: 'ceo', title: '', projects: [], token: secret(), login: b.login, active: true, at: new Date().toISOString() };
       store.saveUser(u);
+      store.setPass(u.id, hashPass(b.password));
       return send(res, 200, { user: pub(u) }, signIn(store, req, u));
+    }
+    if (route === 'POST /auth/signin') {
+      const b = z.object({ login: z.string().trim().max(40), password: z.string().max(200) }).parse(await body(req));
+      if (blocked(b.login)) return send(res, 429, { error: 'ბევრი მცდელობა. სცადეთ 15 წუთში.' });
+      const f = store.userByLogin(b.login);
+      if (!f || !passOk(b.password, f.pass)) {
+        miss(b.login);
+        return send(res, 401, { error: 'მომხმარებელი ან პაროლი არასწორია' });
+      }
+      misses.delete(b.login.toLowerCase());
+      return send(res, 200, { user: pub(f.user) }, signIn(store, req, f.user));
     }
     if (route === 'POST /auth/login') {
       const b = z.object({ token: z.string().max(100) }).parse(await body(req));
@@ -99,24 +138,30 @@ export async function handleAuth(store: CompanyStore, req: http.IncomingMessage,
     if (!user || user.role !== 'ceo') return send(res, 403, { error: 'მხოლოდ ხელმძღვანელობისთვის' });
     if (route === 'GET /auth/users') return send(res, 200, { users: store.users() });
     if (route === 'POST /auth/users') {
-      const b = z.object({ name, role, title: title.default(''), projects: projects.default([]) }).parse(await body(req));
-      const u: User = { id: secret().slice(0, 10), name: b.name, role: b.role as Role, title: b.title, projects: b.role === 'site' ? b.projects : [], token: secret(), active: true, at: new Date().toISOString() };
+      const b = z.object({ name, role, title: title.default(''), projects: projects.default([]), login: login.optional(), password: password.optional() }).parse(await body(req));
+      const id = secret().slice(0, 10);
+      if (b.login && store.loginTaken(b.login, id)) return send(res, 400, { error: 'ეს მომხმარებლის სახელი დაკავებულია' });
+      const u: User = { id, name: b.name, role: b.role as Role, title: b.title, projects: b.role === 'site' ? b.projects : [], token: secret(), login: b.login ?? '', active: true, at: new Date().toISOString() };
       store.saveUser(u);
+      if (b.password) store.setPass(u.id, hashPass(b.password));
       return send(res, 200, { user: u });
     }
     if (route === 'POST /auth/users/:id') {
       const was = store.user(path.split('/').pop()!);
       if (!was) return send(res, 404, { error: 'Not found' });
-      const b = z.object({ name: name.optional(), role: role.optional(), title: title.optional(), projects: projects.optional(), active: z.boolean().optional(), renew: z.boolean().optional() }).parse(await body(req));
+      const b = z.object({ name: name.optional(), role: role.optional(), title: title.optional(), projects: projects.optional(), active: z.boolean().optional(), renew: z.boolean().optional(), login: login.optional(), password: password.optional() }).parse(await body(req));
       if (was.id === user.id && (b.active === false || (b.role && b.role !== 'ceo'))) return send(res, 400, { error: 'საკუთარ თავს ვერ გამორთავთ' });
+      if (b.login && store.loginTaken(b.login, was.id)) return send(res, 400, { error: 'ეს მომხმარებლის სახელი დაკავებულია' });
       const r = b.role ?? was.role;
-      const u: User = { ...was, name: b.name ?? was.name, role: r, title: b.title ?? was.title, projects: r === 'site' ? (b.projects ?? was.projects) : [], active: b.active ?? was.active, token: b.renew ? secret() : was.token };
+      const u: User = { ...was, name: b.name ?? was.name, role: r, title: b.title ?? was.title, login: b.login ?? was.login, projects: r === 'site' ? (b.projects ?? was.projects) : [], active: b.active ?? was.active, token: b.renew ? secret() : was.token };
       store.saveUser(u);
       if (b.renew || b.role) store.dropSessions(u.id);
+      if (b.password) store.setPass(u.id, hashPass(b.password), u.id === user.id);
       return send(res, 200, { user: u });
     }
     send(res, 404, { error: 'Not found' });
   } catch (err) {
-    send(res, 400, { error: err instanceof z.ZodError ? 'Bad input' : 'Bad request' });
+    const bad = err instanceof z.ZodError ? err.issues[0]?.path[0] : null;
+    send(res, 400, { error: bad === 'login' ? 'მომხმარებლის სახელი: მინიმუმ 2 ასო ან ციფრი, გამოტოვების გარეშე' : bad === 'password' ? 'პაროლი: მინიმუმ 6 სიმბოლო' : err instanceof z.ZodError ? 'Bad input' : 'Bad request' });
   }
 }

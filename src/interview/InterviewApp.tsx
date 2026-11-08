@@ -2,12 +2,12 @@
  * ?interview: Claude interviews the signed-in person, one question at a time, with answers to tap.
  * Their picture (job, team, daily report…) fills in under the chat as they answer.
  * ?interview&all: the owner sees everyone: who is done, what each said, and the people the
- * interviews named, to add (with a link to send) or skip.
+ * interviews named, to add (then given a username and password in People) or skip.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Loader2 } from 'lucide-react';
+import { ArrowUp, Check, Loader2 } from 'lucide-react';
 import { useMe, ROLE_NAME, type Person } from '@/auth/useMe';
-import { all, answerSuggestion, interviewLink, mine, turn, type ChatLine, type Interview, type InterviewResult, type Suggestion } from './api';
+import { all, answerSuggestion, mine, turn, type ChatLine, type Interview, type InterviewResult, type Suggestion } from './api';
 import './interview.css';
 
 const search = new URLSearchParams(window.location.search);
@@ -91,7 +91,7 @@ function Chat() {
       <header className="ivtop">
         <div className="ivwho"><span className="ivav">{me.name.slice(0, 1)}</span><div><b>{me.name}</b><small>{me.title || ROLE_NAME[me.role]}</small></div></div>
         <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
-        <span className="ivtag ivwide">ინტერვიუ</span>
+        <a className="ivtag ivwide" href="?flow">აპი</a>
       </header>
       <div className={`ivbody${pic ? ' pic' : ''}`}>
         <main className="ivchat">
@@ -148,7 +148,6 @@ const List = ({ h, items }: { h: string; items?: string[] }) => (items?.length ?
 function Overview() {
   const [data, setData] = useState<{ people: Person[]; interviews: Interview[]; suggestions: Suggestion[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = () => all().then(setData, (e: Error) => setError(e.message));
   useEffect(() => {
@@ -156,15 +155,9 @@ function Overview() {
     const t = window.setInterval(() => void load(), 15_000);
     return () => window.clearInterval(t);
   }, []);
-  const copy = async (p: Person) => {
-    await navigator.clipboard?.writeText(interviewLink(p)).catch(() => undefined);
-    setCopied(p.id);
-    window.setTimeout(() => setCopied(null), 2000);
-  };
   const answer = async (s: Suggestion, add: boolean) => {
     try {
-      const r = await answerSuggestion(s.id, add);
-      if (r.user) await copy(r.user);
+      await answerSuggestion(s.id, add);
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -191,7 +184,7 @@ function Overview() {
                 <b>{s.name} · {s.title}</b>
                 <small>{name(s.by)}: {s.note}</small>
                 <div className="ivacts">
-                  <button type="button" className="ivprimary" onClick={() => void answer(s, true)}>დამატება და ბმულის კოპირება</button>
+                  <button type="button" className="ivprimary" onClick={() => void answer(s, true)}>დამატება</button>
                   <button type="button" className="ivghost" onClick={() => void answer(s, false)}>გამოტოვება</button>
                 </div>
               </div>
@@ -211,11 +204,8 @@ function Overview() {
                 </button>
                 {open === p.id && (
                   <div className="ivpbody">
-                    <div className="ivacts">
-                      <input readOnly className="ivlink" aria-label={`${p.name}: ინტერვიუს ბმული`} value={interviewLink(p)} onFocus={(e) => e.target.select()} />
-                      <button type="button" className="ivghost" onClick={() => void copy(p)}>{copied === p.id ? <><Check size={13} /> დაკოპირდა</> : <><Copy size={13} /> ბმული</>}</button>
-                    </div>
-                    {i ? <Picture r={i.result} /> : <p className="ivfine">გაუგზავნეთ ბმული. გახსნისას ინტერვიუ თავისით დაიწყება.</p>}
+                    <p className="ivfine">{p.login ? `მომხმარებელი: ${p.login}. შესვლის შემდეგ მენიუში: ჩემი ინტერვიუ.` : 'ჯერ მიეცით მომხმარებელი და პაროლი (აპი → ხალხი).'}</p>
+                    {i && <Picture r={i.result} />}
                   </div>
                 )}
               </div>
