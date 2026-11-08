@@ -1,25 +1,16 @@
 /**
- * ?interview: Claude interviews the signed-in person, one question at a time, with answers to tap.
- * Their picture (job, team, daily report…) fills in under the chat as they answer.
- * ?interview&all: the owner sees everyone: who is done, what each said, and the people the
- * interviews named, to add (then given a username and password in People) or skip.
+ * Inside the main app. The interview tab (Chat): Claude interviews the signed-in person, one
+ * question at a time, with answers to tap; their picture (job, team, daily report…) fills in beside
+ * the chat. On the people tab (Overview): the owner sees everyone's interview, what each said, and
+ * the people the interviews named, to add (then given a username and password) or skip.
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, Loader2 } from 'lucide-react';
-import { useMe, ROLE_NAME, type Person } from '@/auth/useMe';
+import { ROLE_NAME, type Person } from '@/auth/useMe';
 import { all, answerSuggestion, mine, turn, type ChatLine, type Interview, type InterviewResult, type Suggestion } from './api';
 import './interview.css';
 
-const search = new URLSearchParams(window.location.search);
-
-export default function InterviewApp() {
-  const me = useMe((x) => x.me)!;
-  if (me.role === 'ceo' && search.has('all')) return <Overview />;
-  return <Chat />;
-}
-
-function Chat() {
-  const me = useMe((x) => x.me)!;
+export default function Chat() {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [result, setResult] = useState<InterviewResult>({});
   const [done, setDone] = useState(false);
@@ -87,12 +78,8 @@ function Chat() {
     void go(m);
   };
   return (
-    <div className="iv">
-      <header className="ivtop">
-        <div className="ivwho"><span className="ivav">{me.name.slice(0, 1)}</span><div><b>{me.name}</b><small>{me.title || ROLE_NAME[me.role]}</small></div></div>
-        <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
-        <a className="ivtag ivwide" href="?flow">აპი</a>
-      </header>
+    <div className="iv ivin">
+      <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
       <div className={`ivbody${pic ? ' pic' : ''}`}>
         <main className="ivchat">
           {lines.map((l, i) => (
@@ -145,7 +132,7 @@ function Picture({ r, title }: { r: InterviewResult; title?: string }) {
 const Sec = ({ h, children }: { h: string; children: React.ReactNode }) => <section className="ivsec"><h3>{h}</h3>{children}</section>;
 const List = ({ h, items }: { h: string; items?: string[] }) => (items?.length ? <Sec h={h}><ul>{items.map((x) => <li key={x}>{x}</li>)}</ul></Sec> : null);
 
-function Overview() {
+export function Overview() {
   const [data, setData] = useState<{ people: Person[]; interviews: Interview[]; suggestions: Suggestion[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -163,19 +150,15 @@ function Overview() {
       setError((e as Error).message);
     }
   };
-  if (!data) return <div className="iv"><div className="ivdoing" style={{ margin: 24 }}><Loader2 size={14} className="spin" />{error ?? 'იტვირთება'}</div></div>;
+  if (!data) return <div className="ivlist"><div className="ivdoing" style={{ margin: 24 }}><Loader2 size={14} className="spin" />{error ?? 'იტვირთება'}</div></div>;
   const iv = new Map(data.interviews.map((i) => [i.user, i]));
   const name = (id: string) => data.people.find((p) => p.id === id)?.name ?? '';
   const ask = data.suggestions.filter((s) => s.status === 'ask');
   const people = data.people.filter((p) => p.active);
   const doneN = people.filter((p) => iv.get(p.id)?.status === 'done').length;
   return (
-    <div className="iv ivall">
-      <header className="ivtop">
-        <div className="ivwho"><div><b>ინტერვიუები</b><small>{doneN} / {people.length} დასრულდა</small></div></div>
-        <a className="ivtag" href="?flow">აპი</a>
-      </header>
       <div className="ivlist">
+        <section><h2>ინტერვიუები · {doneN} / {people.length} დასრულდა</h2></section>
         {ask.length > 0 && (
           <section>
             <h2>ინტერვიუებში დასახელდნენ</h2>
@@ -214,6 +197,5 @@ function Overview() {
         </section>
         {error && <div className="iverr">{error}</div>}
       </div>
-    </div>
   );
 }

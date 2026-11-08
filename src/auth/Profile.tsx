@@ -1,11 +1,9 @@
 /**
- * ?me: the signed-in person's own page: who they are, their username, a new password, their
- * interview, and signing out. The owner also gets People and everyone's interviews.
+ * Your own page (the avatar, top right): who you are, your username, a new password, signing out.
  */
 import { useState } from 'react';
-import { Check, LogOut, MessagesSquare, Users } from 'lucide-react';
+import { Check, LogOut } from 'lucide-react';
 import { changePassword, ROLE_NAME, useMe } from './useMe';
-import '@/interview/interview.css';
 
 export default function Profile() {
   const me = useMe((x) => x.me)!;
@@ -26,26 +24,13 @@ export default function Profile() {
     }
   };
   return (
-    <div className="iv ivall">
-      <header className="ivtop">
-        <div className="ivwho"><span className="ivav">{me.name.slice(0, 1)}</span><div><b>{me.name}</b><small>{me.title || ROLE_NAME[me.role]}</small></div></div>
-        <a className="ivtag" href="./">აპი</a>
-      </header>
       <div className="ivlist">
+        <section className="ivwho"><span className="ivav">{me.name.slice(0, 1)}</span><div><b>{me.name}</b><small>{me.title || ROLE_NAME[me.role]}</small></div></section>
         <section>
-          <h2>პროფილი</h2>
           <div className="ivcard ivplain">
             <div className="ivrow"><span>თანამდებობა</span><small>{me.title || '—'}</small></div>
             <div className="ivrow"><span>წვდომა</span><small>{ROLE_NAME[me.role]}</small></div>
             <div className="ivrow"><span>მომხმარებელი</span><small>{me.login || '—'}</small></div>
-          </div>
-        </section>
-        <section>
-          <h2>გვერდები</h2>
-          <div className="ivacts">
-            <a className="ivghost" href="?interview"><MessagesSquare size={14} /> ჩემი ინტერვიუ</a>
-            {me.role === 'ceo' && <a className="ivghost" href="?flow&people"><Users size={14} /> ხალხი</a>}
-            {me.role === 'ceo' && <a className="ivghost" href="?interview&all"><MessagesSquare size={14} /> ყველას ინტერვიუ</a>}
           </div>
         </section>
         {me.login && (
@@ -63,6 +48,5 @@ export default function Profile() {
           <button type="button" className="ivghost" onClick={() => void useMe.getState().logout()}><LogOut size={14} /> გასვლა</button>
         </section>
       </div>
-    </div>
   );
 }

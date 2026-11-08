@@ -5,15 +5,11 @@ import Gate from '@/auth/Gate';
 
 const FactoryApp = lazy(() => import('@/factory/FactoryApp'));
 const FlowApp = lazy(() => import('@/flow/FlowApp'));
-const InterviewApp = lazy(() => import('@/interview/InterviewApp'));
-const Profile = lazy(() => import('@/auth/Profile'));
 
-/** ?me: your own page (profile, password, sign out). ?interview: Claude interviews the signed-in person (?interview&all: the owner sees all). ?factory: the plant head's own screen. Otherwise the whole sketch, with Claude. */
+/** ?factory: the plant head's own screen. Otherwise the whole sketch, with Claude. */
 const search = new URLSearchParams(window.location.search);
 const factory = search.has('factory');
 const flowScreen = search.has('flow');
-const interview = search.has('interview');
-const profile = search.has('me');
 
 export default function App() {
   return (
@@ -24,18 +20,6 @@ export default function App() {
 }
 
 function Screens() {
-  if (profile)
-    return (
-      <Suspense fallback={null}>
-        <Profile />
-      </Suspense>
-    );
-  if (interview)
-    return (
-      <Suspense fallback={null}>
-        <InterviewApp />
-      </Suspense>
-    );
   if (factory)
     return (
       <div className="app">

@@ -2294,3 +2294,4 @@
 
 /* Your avatar: opens your profile (?me). */
 .gk-me { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 600; text-decoration: none; color: inherit; }
+.gk-body.gk-personbody { display: flex; flex-direction: column; padding: 0; overflow: hidden; }

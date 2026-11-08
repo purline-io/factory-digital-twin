@@ -3,7 +3,9 @@ import { create } from 'zustand';
 import type { TypeId } from '@/data/realPlant';
 import type { Side } from './elements';
 
-export type GrafikTab = 'map' | 'factory' | 'site' | 'plant';
+/** people, interview, me: the company's people, your interview, your profile (no plan or date on them). */
+export type GrafikTab = 'map' | 'factory' | 'site' | 'plant' | 'people' | 'interview' | 'me';
+export const isPersonTab = (t: GrafikTab) => t === 'people' || t === 'interview' || t === 'me';
 export type FactoryView = 'today' | 'all' | 'project' | 'yard' | '3d';
 export type SiteView = 'today' | 'plan' | 'order' | '3d';
 
@@ -77,7 +79,7 @@ type Route = Pick<GrafikUi, 'tab'> & Partial<Pick<GrafikUi, 'factoryView' | 'sit
 
 /** A screen's name (links, Claude's "show") to the place and view it lives in. */
 export function routeOf(name: string | undefined): Route {
-  if (name === 'map' || name === 'site' || name === 'plant' || name === 'factory') return { tab: name };
+  if (name === 'map' || name === 'site' || name === 'plant' || name === 'factory' || name === 'people' || name === 'interview' || name === 'me') return { tab: name };
   if (name === 'projects') return { tab: 'plant' };
   if (name === 'today') return { tab: 'factory', factoryView: 'today' };
   if (name === 'all' || name === 'calendar') return { tab: 'factory', factoryView: 'all' };
@@ -101,6 +103,10 @@ const fromUrl = (): Route & Pick<GrafikUi, 'factoryView' | 'siteView' | 'focus' 
   if (v === 'sites') return { ...base, ...routeOf('site') };
   if (v === 'map') return { ...base, ...routeOf('map') };
   if (v === 'settings') return { ...base, ...routeOf('plant') };
+  if (v === 'people' || v === 'interview' || v === 'me') return { ...base, ...routeOf(v) };
+  // Older links: ?interview (and &all), ?me.
+  if (q.has('interview')) return { ...base, ...routeOf(q.has('all') ? 'people' : 'interview') };
+  if (q.has('me')) return { ...base, ...routeOf('me') };
   const f = /^factory(?:-(today|all|calendar|project|yard|3d))?$/.exec(v);
   if (f) return { ...base, ...routeOf(f[1] ?? 'factory') };
   return { ...base, ...routeOf(/^grafik-([a-z0-9]+)$/.exec(v)?.[1]) };
@@ -110,6 +116,7 @@ const fromUrl = (): Route & Pick<GrafikUi, 'factoryView' | 'siteView' | 'focus' 
 function linkOf(u: GrafikUi, slug: (id: string) => string): string {
   if (u.tab === 'plant') return '?view=settings';
   if (u.tab === 'map') return '?view=map';
+  if (u.tab === 'people' || u.tab === 'interview' || u.tab === 'me') return `?view=${u.tab}`;
   if (u.tab === 'factory') return u.factoryView === 'today' ? '?view=factory' : `?view=factory-${u.factoryView}`;
   if (u.tab === 'site') return u.focus ? `?site=${encodeURIComponent(slug(u.focus))}${u.siteView === 'today' || u.siteView === 'plan' ? '' : `&view=${u.siteView}`}${u.side === 'site' ? '&side=site' : ''}` : '?view=sites';
   return '';

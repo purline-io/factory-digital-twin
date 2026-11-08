@@ -222,6 +222,14 @@ button.gw-row-name:hover b { color: var(--orange-ink); text-decoration: underlin
   .gw-date-main { flex: 1; min-width: 0; padding: 0 8px; }
   .gw-top .gk-icon, .gw-claude { order: 6; }
   .gw-claude { padding: 0 8px; }
+  /* Four places do not fit beside the buttons: they get their own row, the avatar stays last. */
+  .gw-top .gk-brand { margin-right: auto; }
+  .gw-top .gk-icon, .gw-claude { order: 2; }
+  .gw-top .gk-me { order: 3; }
+  .gw-top .gw-places { order: 4; flex: 1 1 100%; overflow-x: auto; }
+  .gw-top .gk-views-name { order: 5; }
+  .gw-top .gk-views { order: 6; }
+  .gw-date { order: 7; }
   .gw-work.is-today:not(.show-3d) .gw-stage { display: none; }
   .gw-work.is-today.show-3d .gw-side { order: 0; }
   .gw-toggle3d { display: inline-flex; justify-content: center; }

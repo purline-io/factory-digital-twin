@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { people, ROLE_NAME, useMe, type Person, type Role } from './useMe';
 
-export default function People({ projects, onClose }: { projects: { id: string; name: string }[]; onClose: () => void }) {
+export default function People({ projects, onClose }: { projects: { id: string; name: string }[]; onClose?: () => void }) {
   const me = useMe((x) => x.me);
   const [list, setList] = useState<Person[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export default function People({ projects, onClose }: { projects: { id: string; 
   const projectNames = (ids: string[]) => (ids.length ? ids.map((id) => projects.find((x) => x.id === id)?.name ?? id).join(', ') : 'ყველა პროექტი');
   return (
     <div className="pop people">
-      <div className="phead"><h1>ხალხი</h1><button type="button" className="icon" aria-label="დახურვა" onClick={onClose}><X size={16} /></button></div>
+      <div className="phead"><h1>ხალხი</h1>{onClose && <button type="button" className="icon" aria-label="დახურვა" onClick={onClose}><X size={16} /></button>}</div>
       <p className="lead">თითოეულს მიეცით მომხმარებელი და პაროლი. ამით შევა თავის სამუშაოზე.</p>
       <div className="plist">
         {list?.map((p) => (

@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, Building2, CalendarDays, ChevronLeft, Factory, History, List, Loader2, Map as MapIcon, RotateCcw, Settings, Sparkles, Undo2, X } from 'lucide-react';
+import { AlertTriangle, Building2, CalendarDays, MessagesSquare, Users, ChevronLeft, Factory, History, List, Loader2, Map as MapIcon, RotateCcw, Settings, Sparkles, Undo2, X } from 'lucide-react';
 import { leftOf, totalOf, withDraft, type GrafikProject, type GrafikState } from './model';
 import { draftWords } from './draftWords';
 import { siteToday, type Side } from './elements';
@@ -16,7 +16,7 @@ import Work, { FactoryToday, who } from './Work';
 import './workspace.css';
 import { useAgent } from '@/agent/useAgent';
 import { useGrafik, pollGrafik } from './useGrafik';
-import { followUrl, sideOf, useGrafikUi, type FactoryView, type GrafikTab, type SiteView } from './useGrafikUi';
+import { followUrl, isPersonTab, sideOf, useGrafikUi, type FactoryView, type GrafikTab, type SiteView } from './useGrafikUi';
 import CalendarScreen, { Finish } from './Calendar';
 import GrafikMap from './GrafikMap';
 import { TimeBar } from './TimeBar';
@@ -34,11 +34,14 @@ import './grafik.css';
 
 const World3D = lazy(() => import('./World3D'));
 
-/** Two places: the projects (a list or the map; one opened is its 3D and its elements), and the factory. */
-const TABS: { id: GrafikTab; label: string; icon: typeof CalendarDays }[] = [
+/** The places: the projects (a list or the map; one opened is its 3D and its elements), the factory, your interview, and for the owner, the people. */
+const TABS: { id: GrafikTab; label: string; icon: typeof CalendarDays; owner?: boolean }[] = [
   { id: 'site', label: 'პროექტები', icon: Building2 },
   { id: 'factory', label: 'საწარმო', icon: Factory },
+  { id: 'interview', label: 'ინტერვიუ', icon: MessagesSquare },
+  { id: 'people', label: 'ხალხი', icon: Users, owner: true },
 ];
+const PersonPages = lazy(() => import('@/auth/PersonPages'));
 
 function Mark({ size = 26 }: { size?: number }) {
   return (
@@ -131,7 +134,7 @@ function Top() {
         <b>Pourline</b>
       </div>
       <nav className="gk-tabs gk-seg gw-places" aria-label="ეკრანები">
-        {TABS.map((t) => {
+        {TABS.filter((t) => !t.owner || me?.role === 'ceo').map((t) => {
           const on = tab === t.id || (t.id === 'site' && tab === 'map');
           return (
           <button key={t.id} type="button" className={clsx(on && 'is-on')} aria-current={on ? 'page' : undefined} onClick={() => (t.id === 'site' && ui.setFocus(null), ui.setTab(t.id))}>
@@ -143,7 +146,7 @@ function Top() {
       </nav>
       <Views />
       <span className="gk-spacer" />
-      {s && info && tab !== 'plant' && <DatePicker s={s} info={info} date={date ?? info.today} onChange={ui.setDate} place={side === 'site' ? 'ობიექტი' : 'საწარმო'} />}
+      {s && info && tab !== 'plant' && !isPersonTab(tab) && <DatePicker s={s} info={info} date={date ?? info.today} onChange={ui.setDate} place={side === 'site' ? 'ობიექტი' : 'საწარმო'} />}
       <button type="button" className="ui-btn gk-icon" disabled={!canUndo} onClick={() => void useGrafik.getState().undo()} title="ბოლო ცვლილების გაუქმება" aria-label="ბოლო ცვლილების გაუქმება">
         <Undo2 size={16} />
       </button>
@@ -153,7 +156,7 @@ function Top() {
       <button type="button" className={clsx('ui-btn gw-claude', chat && 'is-on')} aria-pressed={chat} onClick={() => useAgent.getState().setOpen(!chat)} title="Claude" aria-label="Claude">
         <Sparkles size={16} /> Claude
       </button>
-      {me && <a className="ui-btn gk-me" href="?me" title={me.name} aria-label="პროფილი">{me.name.slice(0, 1)}</a>}
+      {me && <button type="button" className={clsx('ui-btn gk-me', tab === 'me' && 'is-on')} onClick={() => ui.setTab('me')} title={me.name} aria-label="პროფილი">{me.name.slice(0, 1)}</button>}
     </header>
   );
 }
@@ -164,7 +167,7 @@ function Notices() {
   const side = sideOf(ui);
   const s = useGrafik((x) => x.state);
   const busy = useGrafik((x) => x.busy);
-  if (!s || ui.tab === 'plant') return null;
+  if (!s || ui.tab === 'plant' || isPersonTab(ui.tab)) return null;
   const project = side === 'site' ? ui.focus : null;
   const now = project ? siteToday(s, project) : s.today;
   const date = ui.date ?? now;
@@ -399,6 +402,14 @@ function Body() {
   const status = useGrafik((x) => x.status);
   const error = useGrafik((x) => x.error);
   const dialog = useGrafikUi((u) => u.dialog);
+  if (isPersonTab(tab))
+    return (
+      <main className="gk-body gk-personbody">
+        <Suspense fallback={null}>
+          <PersonPages tab={tab as 'people' | 'interview' | 'me'} projects={(s?.projects ?? []).map((x) => ({ id: x.id, name: x.name }))} />
+        </Suspense>
+      </main>
+    );
   if (!s)
     return (
       <main className="gk-body">
