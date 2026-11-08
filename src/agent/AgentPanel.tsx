@@ -7,19 +7,32 @@
  */
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { ArrowUp, Check, Loader2, RotateCcw, ShieldQuestion, Sparkles, X, Paperclip } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, ChevronDown, Clock, Eye, ListChecks, Loader2, Paperclip, RotateCcw, ShieldQuestion, Sparkles, Sun, X } from 'lucide-react';
+import { useMe } from '@/auth/useMe';
+import { useGrafikUi } from '@/grafik/useGrafikUi';
 import { uploadFile, useGrafik } from '@/grafik/useGrafik';
-import { useAgent, type ChatMessage } from './useAgent';
+import { THINKING, useAgent, type ChatMessage } from './useAgent';
 import './agent.css';
 
 const Interview = lazy(() => import('@/interview/InterviewApp'));
 
 const STARTERS = [
-  'დილის მიმოხილვა',
-  'ჩვენი ჟურნალი ნახე: როგორ ვმუშაობთ?',
-  'რომელი პროექტი აგვიანებს?',
-  'დღევანდელი შეჯამება',
-];
+  { text: 'დილის მიმოხილვა', icon: Sun, tone: 'blue' },
+  { text: 'რომელი პროექტი აგვიანებს?', icon: Clock, tone: 'red' },
+  { text: 'დღევანდელი შეჯამება', icon: ListChecks, tone: 'green' },
+  { text: 'ჩვენი ჟურნალი ნახე: როგორ ვმუშაობთ?', icon: BookOpen, tone: 'amber' },
+] as const;
+
+const PLACE: Record<string, string> = { map: 'პროექტები', factory: 'საწარმო', site: 'პროექტები', plant: 'ქარხანა', people: 'ხალხი', me: 'პროფილი' };
+
+/** Claude's mark: a dark tile with a light spark; it breathes while Claude works. */
+export function ClaudeMark({ busy = false, big = false }: { busy?: boolean; big?: boolean }) {
+  return (
+    <span className={clsx('agent-mark', busy && 'is-busy', big && 'is-big')} aria-hidden>
+      <Sparkles size={big ? 22 : 15} />
+    </span>
+  );
+}
 
 export default function AgentPanel() {
   const open = useAgent((s) => s.open);
@@ -27,6 +40,11 @@ export default function AgentPanel() {
   const busy = useAgent((s) => s.busy);
   const mode = useAgent((s) => s.mode);
   const doing = useAgent((s) => s.doing);
+  const me = useMe((s) => s.me);
+  const tab = useGrafikUi((s) => s.tab);
+  const focus = useGrafikUi((s) => s.focus);
+  const focusName = useGrafik((s) => s.state?.projects.find((p) => p.id === focus)?.name);
+  const place = tab === 'site' && focusName ? focusName : PLACE[tab];
   const { send, setOpen, setMode, reset } = useAgent.getState();
   const [draft, setDraft] = useState('');
   const [attaching, setAttaching] = useState(false);
@@ -47,11 +65,11 @@ export default function AgentPanel() {
   const input = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight });
+    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' });
   }, [messages, doing, open]);
   useEffect(() => {
-    if (open) input.current?.focus();
-  }, [open]);
+    if (open && mode === 'chat') input.current?.focus();
+  }, [open, mode]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -66,13 +84,18 @@ export default function AgentPanel() {
     setDraft('');
     setFiles([]);
   };
-  const last = messages[messages.length - 1];
+  const first = me?.name.split(/\s+/)[0];
+  const lastId = messages[messages.length - 1]?.id;
   return (
-    <aside className="agent" aria-label="Ask Pourline">
+    <aside className="agent" aria-label="Claude">
       <header className="agent-head">
-        <Sparkles size={16} />
-        <div>
+        <ClaudeMark busy={busy} />
+        <div className="agent-who">
           <b>Claude</b>
+          <span className={clsx('agent-state', busy && 'is-busy')}>
+            <i />
+            {busy ? (doing ?? 'მუშაობს') : 'მზადაა'}
+          </span>
         </div>
         <div className="agent-modes" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'chat'} className={clsx(mode === 'chat' && 'is-on')} onClick={() => setMode('chat')}>საუბარი</button>
@@ -88,97 +111,139 @@ export default function AgentPanel() {
         </button>
       </header>
       {mode === 'interview' ? (
-        <Suspense fallback={<div className="agent-doing"><Loader2 size={14} className="agent-spin" /></div>}>
+        <Suspense fallback={<div className="agent-step is-on"><Loader2 size={14} className="agent-spin" />იტვირთება</div>}>
           <Interview compact />
         </Suspense>
       ) : (
         <>
-      <div className="agent-list" ref={list} aria-live="polite">
-        {messages.length === 0 && (
-          <div className="agent-empty">
-            <div className="agent-starters">
-              {STARTERS.map((s) => (
-                <button key={s} type="button" onClick={() => submit(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
+          <div className="agent-list" ref={list} aria-live="polite">
+            {messages.length === 0 && (
+              <div className="agent-empty">
+                <div className="agent-hello">
+                  <h3>გამარჯობა{first ? `, ${first}` : ''}</h3>
+                  <p>ვხედავ პროექტებს, საწარმოს და ჟურნალს. ვაანალიზებ და ვგეგმავ; ვცვლი მხოლოდ თქვენი თანხმობით.</p>
+                </div>
+                <div className="agent-starters">
+                  {STARTERS.map((s) => (
+                    <button key={s.text} type="button" onClick={() => submit(s.text)}>
+                      <em className={`is-${s.tone}`}><s.icon size={16} /></em>
+                      {s.text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m) =>
+              m.role === 'approval' ? (
+                <Approval key={m.id} m={m} />
+              ) : m.role === 'user' ? (
+                <div key={m.id} className="agent-msg is-user">
+                  {m.text.replace(/\[მიმაგრებული ფაილი: (.+?), id=[^\]]+\]/g, 'ფაილი: $1')}
+                </div>
+              ) : (
+                <Fragment key={m.id}>
+                  {(!!m.steps?.length || (busy && m.id === lastId)) && <Steps steps={m.steps ?? []} live={busy && m.id === lastId} />}
+                  {m.text && (
+                    <div className={clsx('agent-msg is-bot', m.failed && 'is-failed')}>
+                      <Rich text={m.text} />
+                    </div>
+                  )}
+                </Fragment>
+              ),
+            )}
           </div>
-        )}
-        {messages.map((m) =>
-          m.role === 'approval' ? (
-            <Approval key={m.id} m={m} />
-          ) : m.role === 'user' ? (
-            <div key={m.id} className="agent-msg is-user">
-              {m.text.replace(/\[მიმაგრებული ფაილი: (.+?), id=[^\]]+\]/g, 'ფაილი: $1')}
-            </div>
-          ) : m.text ? (
-            <div key={m.id} className={clsx('agent-msg is-bot', m.failed && 'is-failed')}>
-              <Rich text={m.text} />
-            </div>
-          ) : null,
-        )}
-        {busy && (doing || !last?.text) && (
-          <div className="agent-doing">
-            <Loader2 size={14} className="agent-spin" />
-            {doing ?? ('ფიქრობს')}…
-          </div>
-        )}
-      </div>
-      {files.length > 0 && (
-        <div className="agent-files">
-          {files.map((f) => (
-            <span key={f.id}>
-              <Paperclip size={13} /> {f.name}
-              <button type="button" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))} aria-label={`მოხსნა: ${f.name}`}>
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      <form
-        className="agent-input"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <label className="agent-attach" title="ფაილის მიმაგრება">
-          <input
-            type="file"
-            aria-label="ფაილის მიმაგრება"
-            disabled={busy || attaching}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) void attach(f);
-            }}
-          />
-          {attaching ? <Loader2 size={17} className="agent-spin" /> : <Paperclip size={17} />}
-        </label>
-        <textarea
-          id="agent-input"
-          ref={input}
-          rows={1}
-          value={draft}
-          placeholder={'დაწერეთ Claude-ს…'}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+          <form
+            className="agent-input"
+            onSubmit={(e) => {
               e.preventDefault();
               submit();
-            }
-          }}
-          aria-label="თქვენი კითხვა"
-        />
-        <button type="submit" className="agent-send" disabled={busy || (!draft.trim() && !files.length)} aria-label="გაგზავნა">
-          <ArrowUp size={17} />
-        </button>
-      </form>
+            }}
+          >
+            {files.length > 0 && (
+              <div className="agent-files">
+                {files.map((f) => (
+                  <span key={f.id}>
+                    <Paperclip size={13} /> {f.name}
+                    <button type="button" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))} aria-label={`მოხსნა: ${f.name}`}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <textarea
+              id="agent-input"
+              ref={input}
+              rows={1}
+              value={draft}
+              placeholder="ჰკითხეთ ან დაავალეთ Claude-ს…"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  submit();
+                }
+              }}
+              aria-label="თქვენი კითხვა"
+            />
+            <div className="agent-input-row">
+              <label className="agent-attach" title="ფაილის მიმაგრება">
+                <input
+                  type="file"
+                  aria-label="ფაილის მიმაგრება"
+                  disabled={busy || attaching}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) void attach(f);
+                  }}
+                />
+                {attaching ? <Loader2 size={14} className="agent-spin" /> : <Paperclip size={14} />}
+                ფაილი
+              </label>
+              {place && (
+                <span className="agent-sees" title="Claude ხედავს, რა გაქვთ ეკრანზე">
+                  <Eye size={14} />
+                  {place}
+                </span>
+              )}
+              <span className="agent-grow" />
+              <button type="submit" className="agent-send" disabled={busy || (!draft.trim() && !files.length)} aria-label="გაგზავნა">
+                {busy ? <Loader2 size={17} className="agent-spin" /> : <ArrowUp size={17} />}
+              </button>
+            </div>
+          </form>
         </>
       )}
     </aside>
+  );
+}
+
+/** What Claude did for an answer: live while it works, then folded into one line. */
+function Steps({ steps, live }: { steps: string[]; live: boolean }) {
+  const [unfold, setUnfold] = useState(false);
+  const shown = live || unfold;
+  const rows = live && !steps.length ? [THINKING] : steps;
+  return (
+    <div className={clsx('agent-steps', live && 'is-live')}>
+      {!live && (
+        <button type="button" className="agent-steps-sum" aria-expanded={unfold} onClick={() => setUnfold(!unfold)}>
+          <Check size={13} />
+          {steps.length} ნაბიჯი
+          <ChevronDown size={13} className={clsx(unfold && 'is-up')} />
+        </button>
+      )}
+      {shown &&
+        rows.map((s, i) => {
+          const now = live && i === rows.length - 1;
+          return (
+            <div key={i} className={clsx('agent-step', now && 'is-on')}>
+              {now ? <Loader2 size={13} className="agent-spin" /> : <Check size={13} />}
+              {s}
+            </div>
+          );
+        })}
+    </div>
   );
 }
 

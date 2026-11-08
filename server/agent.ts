@@ -127,7 +127,7 @@ export async function runTurn(
       const parsed = parseDoorCommand(cmd);
       if (!parsed) return { behavior: 'deny', message: 'Here Bash runs only Pourline doors: one command like `pourline grafik` (no pipes, no cd). See `pourline help`.' };
       const door = DOORS[parsed.door];
-      send({ t: 'tool', label: LABELS[parsed.door] ?? 'Working' });
+      send({ t: 'tool', label: LABELS[parsed.door] ?? 'ვმუშაობ' });
       if (parsed.door === 'show') act({ type: 'show', view: parsed.input.args[0] ?? 'map' });
       if (parsed.door === 'grafik-show') {
         const f = parsed.input.flags;
@@ -156,7 +156,7 @@ export async function runTurn(
       // Reading outside the repo (credentials, other projects) is not needed here.
       const path = String((toolInput as { file_path?: unknown; path?: unknown }).file_path ?? (toolInput as { path?: unknown }).path ?? REPO);
       if (!resolve(REPO, path).startsWith(REPO)) return { behavior: 'deny', message: 'Read only inside the Pourline repo.' };
-      send({ t: 'tool', label: 'Reading the code' });
+      send({ t: 'tool', label: 'კოდს ვკითხულობ' });
       return { behavior: 'allow', updatedInput: toolInput };
     }
     if (name === 'TodoWrite') return { behavior: 'allow', updatedInput: toolInput };
@@ -195,7 +195,7 @@ export async function runTurn(
       const ev = m.event;
       if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') send({ t: 'text', d: ev.delta.text });
       else if (ev.type === 'content_block_start' && ev.content_block.type === 'text') send({ t: 'text', d: '\n\n' });
-      else if (ev.type === 'content_block_start' && ev.content_block.type === 'tool_use') send({ t: 'tool', label: 'Working' });
+      else if (ev.type === 'content_block_start' && ev.content_block.type === 'tool_use') send({ t: 'tool', label: 'ვფიქრობ' });
     } else if (m.type === 'user' && m.parent_tool_use_id === null) {
       // A door's answer: a change has the app read the state again.
       const content = (m.message as { content?: unknown }).content;

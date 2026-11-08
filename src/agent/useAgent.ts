@@ -16,6 +16,8 @@ export interface ChatMessage {
   id: number;
   role: 'user' | 'assistant' | 'approval';
   text: string;
+  /** What Claude did for this answer, step by step ("ჟურნალს ვკითხულობ"). */
+  steps?: string[];
   /** The answer ended with an error. */
   failed?: boolean;
   /** Approval cards: the server's id, what Claude wants to do and why, and the answer. */
@@ -46,6 +48,8 @@ type AgentAction =
   | { type: 'refresh' };
 
 let seq = 0;
+/** The step the server sends before it knows which tool it is. */
+export const THINKING = 'ვფიქრობ';
 let abort: AbortController | null = null;
 
 /** What is on screen, for Claude. */
@@ -136,6 +140,19 @@ export const useAgent = create<AgentState>()((set, get) => ({
     set((s) => ({ messages: [...s.messages, { id: ++seq, role: 'user', text: message }, answer], busy: true, doing: 'ფიქრობს' }));
     const write = (patch: Partial<ChatMessage>) =>
       set((s) => ({ messages: s.messages.map((m) => (m.id === answer.id ? { ...m, ...patch } : m)) }));
+    /** A step: the bare "thinking" one gives way to the step it turns out to be. */
+    const addStep = (label: string) =>
+      set((s) => ({
+        messages: s.messages.map((m) => {
+          if (m.id !== answer.id) return m;
+          const steps = [...(m.steps ?? [])];
+          const last = steps[steps.length - 1];
+          if (last === label) return m;
+          if (last === THINKING) steps.pop();
+          steps.push(label);
+          return { ...m, steps };
+        }),
+      }));
     abort = new AbortController();
     let got = '';
     let any = false;
@@ -188,6 +205,7 @@ export const useAgent = create<AgentState>()((set, get) => ({
               write({ text: got });
             }
             set({ doing: e.label });
+            addStep(e.label);
           }
           else if (e.t === 'approve' && e.id) {
             // The card goes after what Claude said so far; what it says next goes after the card.

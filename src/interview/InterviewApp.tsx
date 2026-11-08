@@ -71,6 +71,7 @@ export default function Chat({ compact = false }: { compact?: boolean }) {
   }, [lines, doing, busy]);
 
   const last = lines[lines.length - 1];
+  const answered = lines.filter((l) => l.role === 'person').length;
   const send = (t: string) => {
     const m = t.trim();
     if (!m || busy) return;
@@ -79,7 +80,19 @@ export default function Chat({ compact = false }: { compact?: boolean }) {
   };
   return (
     <div className={`iv ivin${compact ? ' ivcompact' : ''}`}>
-      <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
+      {compact ? (
+        <div className="ivhead">
+          <h3>თქვენი ინტერვიუ</h3>
+          <p>დაახლოებით 15 წუთი · შედეგს მფლობელი ნახავს</p>
+          <div className="ivprog">
+            <span>{done ? 'დასრულდა' : `პასუხი ${answered}`}</span>
+            <i><b style={{ width: `${done ? 100 : Math.min(92, (answered / 12) * 100)}%` }} /></i>
+            <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="ivtag ivpicbtn" aria-expanded={pic} onClick={() => setPic(!pic)}>{pic ? 'საუბარი' : 'თქვენი სურათი'}</button>
+      )}
       <div className={`ivbody${pic ? ' pic' : ''}`}>
         <main className="ivchat">
           {lines.map((l, i) => (
