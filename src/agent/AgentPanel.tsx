@@ -7,7 +7,7 @@
  */
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { ArrowUp, BookOpen, Check, ChevronDown, Clock, Eye, ListChecks, Loader2, Paperclip, RotateCcw, ShieldQuestion, Sparkles, Sun, X } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, ChevronDown, Clock, Eye, ListChecks, Loader2, Paperclip, RotateCcw, ShieldQuestion, Sparkles, Sun, MessageSquare, ClipboardList, PanelRightOpen, PanelRightClose } from 'lucide-react';
 import { useMe } from '@/auth/useMe';
 import { useGrafikUi } from '@/grafik/useGrafikUi';
 import { uploadFile, useGrafik } from '@/grafik/useGrafik';
@@ -77,7 +77,24 @@ export default function AgentPanel() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, setOpen]);
 
-  if (!open) return null;
+  if (!open)
+    return (
+      <aside className="agent-rail" aria-label="Claude">
+        <button type="button" className="agent-rail-open" onClick={() => setOpen(true)} title="Claude-ის გაშლა" aria-label="Claude-ის გაშლა">
+          <ClaudeMark busy={busy} />
+        </button>
+        <button type="button" className={clsx('agent-rail-btn', mode === 'chat' && 'is-on')} onClick={() => (setMode('chat'), setOpen(true))} title="საუბარი" aria-label="საუბარი">
+          <MessageSquare size={17} />
+        </button>
+        <button type="button" className={clsx('agent-rail-btn', mode === 'interview' && 'is-on')} onClick={() => (setMode('interview'), setOpen(true))} title="ინტერვიუ" aria-label="ინტერვიუ">
+          <ClipboardList size={17} />
+        </button>
+        <span className="agent-grow" />
+        <button type="button" className="agent-rail-btn" onClick={() => setOpen(true)} title="გაშლა" aria-label="გაშლა">
+          <PanelRightOpen size={17} />
+        </button>
+      </aside>
+    );
   const submit = (text = draft) => {
     if ((!text.trim() && !files.length) || busy) return;
     void send(`${files.map((f) => `[მიმაგრებული ფაილი: ${f.name}, id=${f.id}]\n`).join('')}${text}`);
@@ -106,8 +123,8 @@ export default function AgentPanel() {
             <RotateCcw size={15} />
           </button>
         )}
-        <button type="button" className="ui-icon-btn" onClick={() => setOpen(false)} aria-label="დახურვა" title="დახურვა (Esc)">
-          <X size={16} />
+        <button type="button" className="ui-icon-btn" onClick={() => setOpen(false)} aria-label="ჩაკეცვა" title="ჩაკეცვა (Esc)">
+          <PanelRightClose size={16} />
         </button>
       </header>
       {mode === 'interview' ? (
