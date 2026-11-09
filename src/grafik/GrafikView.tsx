@@ -30,7 +30,6 @@ import PlantScreen from './Plant';
 import AddProject from './AddProject';
 import { EditDialog, ImportDialog, Sheet, StartDialog } from './Dialogs';
 import { useMe } from '@/auth/useMe';
-import { mine } from '@/interview/api';
 import './grafik.css';
 import '@/styles/glass.css';
 
@@ -66,13 +65,8 @@ export default function GrafikView() {
     if (p) useGrafikUi.getState().setFocus(p.id);
   }, [focus, projects]);
   useEffect(() => {
-    // Claude is a button away: its window opens over the work when asked for, and on its own,
-    // on the interview, until yours is done.
+    // Claude starts folded on the right; tap the rail to unfold it.
     useAgent.getState().setOpen(false);
-    const askedFor = /[?&](interview|view=interview)\b/.test(window.location.search);
-    void mine().then((iv) => {
-      if (askedFor || iv?.status !== 'done') useAgent.setState({ open: true, mode: 'interview' });
-    }, () => undefined);
     const stop = pollGrafik();
     const unfollow = followUrl((id) => useGrafik.getState().state?.projects.find((p) => p.id === id)?.ref ?? id);
     const onKey = (e: KeyboardEvent) => {
