@@ -146,10 +146,10 @@ function Top() {
   const info = useMemo(() => (s ? dateInfo(s, side, projectId) : null), [s, side, projectId]);
   return (
     <header className="gw-top" data-occlude="top">
-      <div className="ui-brand gk-brand">
+      <button type="button" className="ui-brand gk-brand gk-home" onClick={() => (ui.setFocus(null), ui.setTab('site'))} aria-label="მთავარი: პროექტები" title="მთავარი">
         <Mark />
         <b>Pourline</b>
-      </div>
+      </button>
       <nav className="gk-tabs gk-seg gw-places" aria-label="ეკრანები">
         {TABS.filter((t) => !t.owner || me?.role === 'ceo').map((t) => {
           const on = tab === t.id || (t.id === 'site' && tab === 'map');
