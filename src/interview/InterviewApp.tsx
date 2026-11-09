@@ -119,7 +119,7 @@ export default function Chat({ compact = false }: { compact?: boolean }) {
 const STATE: Record<string, string> = { confirmed: 'დადასტურდა', new: 'ახალი', unused: 'არ იყენებს', open: 'ჯერ არ უკითხავს' };
 
 /** What an interview found so far. */
-function Picture({ r, title }: { r: InterviewResult; title?: string }) {
+export function Picture({ r, title }: { r: InterviewResult; title?: string }) {
   const empty = !r.role && !r.team?.length && !r.report?.length;
   return (
     <div className="ivpic">
