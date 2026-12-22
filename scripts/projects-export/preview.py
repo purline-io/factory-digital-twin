@@ -1,3 +1,4 @@
+from pathlib import Path
 import json, sys
 import numpy as np
 import matplotlib
@@ -10,7 +11,7 @@ COL = {'footing': '#8a8170', 'column': '#d9822b', 'roofBeam': '#3d6d8c', 'gutter
        'wall': '#6b6b6b', 'groundBeam': '#7a4f2a', 'girt': '#9aa7b0', 'slab': '#c9c2b4', 'plate': '#c03030',
        'steelColumn': '#444488', 'steelBeam': '#6666aa', 'beam': '#aa6666'}
 for slug in sys.argv[1:]:
-    d = json.load(open(f'/home/luka/physical/factory-digital-twin/src/data/projects/{slug}.json'))
+    d = json.load(open(Path(__file__).resolve().parents[2] / f'src/data/projects/{slug}.json'))
     shapes = {s['id']: s for s in d['shapes']}
     fig, axes = plt.subplots(2, 2, figsize=(16, 13), gridspec_kw={'height_ratios': [2.2, 1]})
     views = [(axes[0][0], (0, 1), 'plan (x,y)'), (axes[1][0], (0, 2), 'side (x,z)'), (axes[1][1], (1, 2), 'end (y,z)')]
@@ -40,5 +41,5 @@ for slug in sys.argv[1:]:
     for k, c in COL.items():
         ax.plot([], [], 's', color=c, label=k)
     ax.legend(loc='lower left')
-    fig.tight_layout(); fig.savefig(f'/home/luka/physical/factory-digital-twin/.shots/project-{slug}.png', dpi=70)
+    fig.tight_layout(); fig.savefig(Path(__file__).resolve().parents[2] / f'.shots/project-{slug}.png', dpi=70)
     print('ok', slug)

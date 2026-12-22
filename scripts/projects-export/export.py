@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import offline_load  # noqa: E402
 
 SRC = Path(os.environ.get('RAW_DIR', Path(__file__).parent))  # where fetch.py wrote the raw docs
-OUT = Path('/home/luka/physical/factory-digital-twin/src/data/projects')
+OUT = Path(__file__).resolve().parents[2] / 'src/data/projects'
 PROJECTS = [('1dd8644e948e', 'movie-studio'), ('7ec7238ba46f', 'maxima'), ('da0a9a79133d', 'nikora'), ('aa25401abb07', 'ponichala'), ('a0db05472f83', 'ponichala-a')]
 
 
